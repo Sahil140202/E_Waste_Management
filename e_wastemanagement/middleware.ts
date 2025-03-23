@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import jwt from "jsonwebtoken";
+import { jwtVerify } from "jose";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const protectedRoutes = ["/dashboard", "/profile"];
   
   const isProtectedRoute = protectedRoutes.some(route =>
@@ -11,24 +11,33 @@ export function middleware(request: NextRequest) {
 
   if (isProtectedRoute) {
     // Get token from cookies
-    const token = request.cookies.get("token")?.value;
+    const token = request.cookies.get("accessToken")?.value;
 
     if (!token) {
-      return NextResponse.json(
-        { success: false, message: "No token provided" },
-        { status: 401 }
-      );
+      // Redirect to login page
+      return NextResponse.redirect(new URL("/auth", request.url));
     }
 
     try {
-      // Verify token
-      jwt.verify(token, process.env.JWT_SECRET || "your_jwt_secret");
+      // Get the secret from environment variables
+      const secret = process.env.JWT_SECRET;
+      
+      // If secret is not available, redirect to login
+      if (!secret) {
+        console.error("JWT_SECRET is not defined in environment variables");
+        return NextResponse.redirect(new URL("/auth", request.url));
+      }
+      
+      // Verify token with jose instead of jsonwebtoken
+      await jwtVerify(
+        token, 
+        new TextEncoder().encode(secret)
+      );
+      
       return NextResponse.next();
     } catch (error) {
-      return NextResponse.json(
-        { success: false, message: "Invalid token" },
-        { status: 403 }
-      );
+      console.error("Token verification failed:", error);
+      return NextResponse.redirect(new URL("/auth", request.url));
     }
   }
 

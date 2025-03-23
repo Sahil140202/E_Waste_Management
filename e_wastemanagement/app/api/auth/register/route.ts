@@ -1,8 +1,7 @@
-
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import User from '@/models/User';
-import jwt from 'jsonwebtoken';
+import { SignJWT } from 'jose';
 
 export async function POST(request: Request) {
   try {
@@ -20,6 +19,16 @@ export async function POST(request: Request) {
       );
     }
     
+    // Make sure JWT_SECRET is set
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      console.error("JWT_SECRET is not defined in environment variables");
+      return NextResponse.json(
+        { success: false, message: 'Server configuration error' },
+        { status: 500 }
+      );
+    }
+    
     // Create user
     const user = await User.create({
       name,
@@ -27,17 +36,19 @@ export async function POST(request: Request) {
       password,
     });
     
-    // Generate JWT token
-    const token = jwt.sign(
-      { id: user._id, email: user.email },
-      process.env.JWT_SECRET || 'your_jwt_secret',
-      { expiresIn: '30d' }
-    );
+    // Generate JWT token using jose
+    const token = await new SignJWT({ 
+      id: user._id.toString(), 
+      email: user.email 
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('30d')
+      .sign(new TextEncoder().encode(secret));
     
-    // Return user data without password
-    return NextResponse.json({
+    // Create the response
+    const response = NextResponse.json({
       success: true,
-      token,
       user: {
         id: user._id,
         name: user.name,
@@ -45,6 +56,19 @@ export async function POST(request: Request) {
         role: user.role,
       },
     });
+    
+    // Set the cookie in the response
+    response.cookies.set({
+      name: 'accessToken',
+      value: token,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60 // 30 days in seconds
+    });
+    
+    return response;
   } catch (error) {
     console.error('Registration error:', error);
     return NextResponse.json(
