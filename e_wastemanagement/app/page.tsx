@@ -22,9 +22,9 @@ export default function Home() {
           </nav>
           
           <div className="flex items-center space-x-4">
-            <Link href="/login" className="text-gray-600 hover:text-teal-600 font-medium transition-colors">Login</Link>
-            <Link href="/register" className="bg-orange-500 hover:bg-orange-600 text-white py-2 px-4 rounded-md font-medium transition-colors">Sign Up</Link>
-          </div>
+  <Link href="/auth" className="text-gray-600 hover:text-teal-600 font-medium transition-colors">Login</Link>
+  <Link href="/auth" className="bg-orange-500 hover:bg-orange-600 text-white py-2 px-4 rounded-md font-medium transition-colors">Sign Up</Link>
+</div>
           
           <button className="md:hidden text-gray-600">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-6 h-6">
