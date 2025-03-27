@@ -8,5 +8,9 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "dependencies": {
+    "cookies-next": "^5.1.0",
+    "js-cookie": "^3.0.5"
+  }
 }

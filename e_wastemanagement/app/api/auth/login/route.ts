@@ -41,7 +41,8 @@ export async function POST(request: Request) {
     // Generate JWT token using jose
     const token = await new SignJWT({ 
       id: user._id.toString(), 
-      email: user.email 
+      email: user.email,
+      role: user.role 
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
         name: user.name,
         email: user.email,
         role: user.role,
+        accessToken: token,
       },
     });
     
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
       value: token,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       maxAge: 30 * 24 * 60 * 60 // 30 days in seconds
     });

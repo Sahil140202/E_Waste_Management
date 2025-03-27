@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     await connectDB();
     
     const body = await request.json();
-    const { name, email, password } = body;
+    const { name, email, password, role } = body;
     
     // Check if user already exists
     const userExists = await User.findOne({ email });
@@ -34,12 +34,14 @@ export async function POST(request: Request) {
       name,
       email,
       password,
+      role: role || 'user',
     });
     
     // Generate JWT token using jose
     const token = await new SignJWT({ 
       id: user._id.toString(), 
-      email: user.email 
+      email: user.email,
+      role: user.role 
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()
