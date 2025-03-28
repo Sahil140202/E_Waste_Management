@@ -1,8 +1,6 @@
-// app/api/buy/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import mongoose from 'mongoose';
-import EWasteItem from '@/models/EWasteItem';
 import { connectDB } from '@/lib/db';
+import EWasteItem from '@/models/EWasteItem';
 
 export async function GET(request: NextRequest) {
   await connectDB();
@@ -10,16 +8,19 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     
-    // Extract query parameters
+    // Extract query parameters for comprehensive filtering
     const deviceType = searchParams.get('deviceType') || undefined;
     const condition = searchParams.get('condition') || undefined;
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
-    const maxPrice = parseFloat(searchParams.get('maxPrice') || '1000');
+    const maxPrice = parseFloat(searchParams.get('maxPrice') || '1000000');
     const search = searchParams.get('search') || '';
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '12');
+    const skip = (page - 1) * limit;
 
     // Construct filter object
     const filter: any = {
-      status: 'pending', // Only show available items
+      status: 'pending',
       estimatedPrice: { 
         $gte: minPrice, 
         $lte: maxPrice 
@@ -36,22 +37,30 @@ export async function GET(request: NextRequest) {
       filter.condition = condition;
     }
 
-    // Add search filter
+    // Add comprehensive search filter
     if (search) {
       filter.$or = [
         { brand: { $regex: search, $options: 'i' } },
-        { model: { $regex: search, $options: 'i' } }
+        { model: { $regex: search, $options: 'i' } },
+        { deviceType: { $regex: search, $options: 'i' } },
+        { condition: { $regex: search, $options: 'i' } }
       ];
     }
 
-    // Fetch items with filtering
+    // Fetch total count for pagination
+    const totalItems = await EWasteItem.countDocuments(filter);
+
+    // Fetch paginated items with filtering
     const items = await EWasteItem.find(filter)
-      .sort({ createdAt: -1 }) // Sort by most recent first
-      .limit(50); // Limit to 50 items to prevent overwhelming response
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
     return NextResponse.json({ 
       items, 
-      total: items.length 
+      total: totalItems,
+      page,
+      totalPages: Math.ceil(totalItems / limit)
     }, { status: 200 });
   } catch (error) {
     console.error('Error fetching e-waste items:', error);

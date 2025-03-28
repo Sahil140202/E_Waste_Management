@@ -1,18 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import BuyForm from './buyForm';
 import { 
   Smartphone, 
   Laptop, 
   Tablet, 
-  Filter,
-  Search,
   ShoppingCart,
-  ChevronDown,
-  Tag
+  Tag,
 } from "lucide-react";
 
-interface EWasteItem {
+export interface EWasteItem {
   _id: string;
   deviceType: string;
   brand: string;
@@ -31,12 +29,12 @@ export default function BuyPage() {
   const [conditionFilter, setConditionFilter] = useState("All");
   const [priceRange, setPriceRange] = useState({ min: 0, max: 1000 });
   const [searchTerm, setSearchTerm] = useState("");
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    setIsVisible(true);
-    fetchEWasteItems();
-  }, [deviceTypeFilter, conditionFilter, priceRange, searchTerm]);
+  const [selectedItem, setSelectedItem] = useState<EWasteItem | null>(null);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    totalPages: 1,
+    total: 0
+  });
 
   const fetchEWasteItems = async () => {
     try {
@@ -46,7 +44,9 @@ export default function BuyPage() {
         condition: conditionFilter === "All" ? "" : conditionFilter,
         minPrice: priceRange.min.toString(),
         maxPrice: priceRange.max.toString(),
-        search: searchTerm
+        search: searchTerm,
+        page: pagination.page.toString(),
+        limit: "12"
       });
 
       const response = await fetch(`/api/buy?${queryParams}`, {
@@ -62,6 +62,11 @@ export default function BuyPage() {
 
       const data = await response.json();
       setItems(data.items);
+      setPagination({
+        page: data.page,
+        totalPages: data.totalPages,
+        total: data.total
+      });
       setIsLoading(false);
     } catch (err) {
       console.error(err);
@@ -69,16 +74,20 @@ export default function BuyPage() {
     }
   };
 
+  useEffect(() => {
+    fetchEWasteItems();
+  }, [deviceTypeFilter, conditionFilter, priceRange, searchTerm, pagination.page]);
+
   const getDeviceIcon = (deviceType: string) => {
     switch (deviceType) {
       case "Smartphone":
-        return <Smartphone className="text-blue-500" size={24} />;
+        return <Smartphone className="text-blue-500" size={48} />;
       case "Laptop":
-        return <Laptop className="text-purple-500" size={24} />;
+        return <Laptop className="text-purple-500" size={48} />;
       case "Tablet":
-        return <Tablet className="text-teal-500" size={24} />;
+        return <Tablet className="text-teal-500" size={48} />;
       default:
-        return <Smartphone className="text-blue-500" size={24} />;
+        return <Smartphone className="text-blue-500" size={48} />;
     }
   };
 
@@ -95,15 +104,19 @@ export default function BuyPage() {
     }
   };
 
+  const handleBuyClick = (item: EWasteItem) => {
+    setSelectedItem(item);
+  };
+
+  const handleCloseBuyForm = () => {
+    setSelectedItem(null);
+  };
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-green-50 via-blue-50 to-purple-50">
-      <div 
-        className={`w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden transition-all duration-700 ${
-          isVisible ? "opacity-100 transform translate-y-0" : "opacity-0 transform translate-y-8"
-        }`}
-      >
+      <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl overflow-hidden">
         {/* Header Section */}
-        <div className="relative bg-gradient-to-r from-purple-600 to-indigo-600 p-6 text-white overflow-hidden">
+        <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 text-white">
           <div className="flex items-center mb-2">
             <div className="bg-white bg-opacity-20 p-2 rounded-full mr-3">
               <ShoppingCart size={24} className="text-white" />
@@ -117,14 +130,11 @@ export default function BuyPage() {
 
         {/* Filters Section */}
         <div className="p-6 bg-gray-50 border-b border-gray-100">
-          <form onSubmit={(e) => { e.preventDefault(); fetchEWasteItems(); }} className="flex space-x-4">
+          <form className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {/* Device Type Filter */}
-            <div className="flex-1 relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Filter size={20} className="text-gray-400" />
-              </div>
+            <div className="relative">
               <select 
-                className="w-full pl-10 p-3 border border-gray-200 rounded-lg bg-white shadow-sm appearance-none text-gray-900 font-medium"
+                className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm appearance-none text-gray-800 font-medium"
                 value={deviceTypeFilter}
                 onChange={(e) => setDeviceTypeFilter(e.target.value)}
               >
@@ -133,15 +143,12 @@ export default function BuyPage() {
                 <option value="Laptop">Laptop</option>
                 <option value="Tablet">Tablet</option>
               </select>
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                <ChevronDown size={18} className="text-gray-400" />
-              </div>
             </div>
 
             {/* Condition Filter */}
-            <div className="flex-1 relative">
+            <div className="relative">
               <select 
-                className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm appearance-none text-gray-900 font-medium"
+                className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm appearance-none text-gray-800 font-medium"
                 value={conditionFilter}
                 onChange={(e) => setConditionFilter(e.target.value)}
               >
@@ -150,20 +157,38 @@ export default function BuyPage() {
                 <option value="Good">Good</option>
                 <option value="Broken">Broken</option>
               </select>
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                <ChevronDown size={18} className="text-gray-400" />
-              </div>
+            </div>
+
+            {/* Price Range Filters */}
+            <div className="relative">
+              <input
+                type="number"
+                placeholder="Min Price"
+                className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm text-gray-800"
+                value={priceRange.min}
+                onChange={(e) => setPriceRange(prev => ({...prev, min: Number(e.target.value)}))}
+                min={0}
+                max={1000}
+              />
+            </div>
+            <div className="relative">
+              <input
+                type="number"
+                placeholder="Max Price"
+                className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm text-gray-800"
+                value={priceRange.max}
+                onChange={(e) => setPriceRange(prev => ({...prev, max: Number(e.target.value)}))}
+                min={0}
+                max={1000}
+              />
             </div>
 
             {/* Search Input */}
-            <div className="flex-1 relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search size={20} className="text-gray-400" />
-              </div>
+            <div className="col-span-full relative">
               <input
                 type="text"
-                placeholder="Search by brand or model"
-                className="w-full pl-10 p-3 border border-gray-200 rounded-lg bg-white shadow-sm"
+                placeholder="Search by brand, model, device type, or condition"
+                className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm text-gray-800"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -172,55 +197,90 @@ export default function BuyPage() {
         </div>
 
         {/* Items Grid */}
-        <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="p-6">
           {isLoading ? (
-            <div className="col-span-full text-center py-10">
-              <p className="text-gray-500">Loading devices...</p>
+            <div className="text-center py-10">
+              <p className="text-gray-700 text-xl">Loading devices...</p>
             </div>
           ) : items.length === 0 ? (
-            <div className="col-span-full text-center py-10">
-              <p className="text-gray-500">No devices found matching your filters.</p>
+            <div className="text-center py-10">
+              <p className="text-gray-700 text-xl">No devices found matching your filters.</p>
             </div>
           ) : (
-            items.map((item) => (
-              <div 
-                key={item._id} 
-                className="bg-white border border-gray-100 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden"
-              >
-                {/* Device Image Placeholder */}
-                <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
-                  {getDeviceIcon(item.deviceType)}
-                </div>
-
-                <div className="p-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-lg font-bold">{item.brand} {item.model}</h3>
-                    <span 
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(item.condition)}`}
-                    >
-                      {item.condition}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center">
-                      <Tag size={16} className="text-green-500 mr-2" />
-                      <span className="text-xl font-bold text-green-600">
-                        ${item.estimatedPrice.toFixed(2)}
-                      </span>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                {items.map((item) => (
+                  <div 
+                    key={item._id} 
+                    className="bg-white border border-gray-100 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden transform hover:scale-105"
+                  >
+                    {/* Device Image Placeholder */}
+                    <div className="w-full h-56 bg-gray-100 flex items-center justify-center">
+                      {getDeviceIcon(item.deviceType)}
                     </div>
-                    <button 
-                      className="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600 transition-colors"
-                      onClick={() => {/* Add to cart or details page logic */}}
-                    >
-                      Buy Now
-                    </button>
+
+                    <div className="p-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="text-lg font-bold text-gray-800">{item.brand} {item.model}</h3>
+                        <span 
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(item.condition)}`}
+                        >
+                          {item.condition}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center">
+                          <Tag size={16} className="text-green-500 mr-2" />
+                          <span className="text-xl font-bold text-green-600">
+                            ${item.estimatedPrice.toFixed(2)}
+                          </span>
+                        </div>
+                        <button 
+                          className="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600 transition-colors"
+                          onClick={() => handleBuyClick(item)}
+                        >
+                          Buy Now
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
-            ))
+
+              {/* Pagination */}
+              <div className="flex justify-center items-center space-x-4 mt-6">
+                <button 
+                  onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
+                  disabled={pagination.page === 1}
+                  className="flex items-center px-4 py-2 bg-purple-500 text-white rounded-lg disabled:opacity-50 hover:bg-purple-600 transition-colors"
+                >
+                  Previous
+                </button>
+                
+                <span className="text-gray-700">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                
+                <button 
+                  onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
+                  disabled={pagination.page === pagination.totalPages}
+                  className="flex items-center px-4 py-2 bg-purple-500 text-white rounded-lg disabled:opacity-50 hover:bg-purple-600 transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </>
           )}
         </div>
+
+        {/* Buy Form Modal */}
+        {selectedItem && (
+          <BuyForm 
+            item={selectedItem} 
+            onClose={handleCloseBuyForm} 
+          />
+        )}
       </div>
     </div>
   );
