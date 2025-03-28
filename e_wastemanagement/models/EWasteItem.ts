@@ -10,7 +10,7 @@ const EWasteItemSchema = new mongoose.Schema({
   deviceType: {
     type: String,
     required: true,
-    enum: ['smartphone', 'laptop', 'tablet', 'desktop', 'other']
+    enum: ['smartphone', 'laptop', 'tablet', 'desktop', 'other', 'electrical-wire' ]
   },
   brand: {
     type: String,

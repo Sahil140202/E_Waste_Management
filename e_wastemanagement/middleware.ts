@@ -7,7 +7,7 @@ export async function middleware(request: NextRequest) {
   const routeRoles = {
     "/dashboard/admin": ["admin"],
     "/dashboard/user": ["user"],
-    "/coupon/manage": ["admin"],
+    "/coupon": ["admin"],
     "/estimate": ["admin,user"],
     "/profile": ["user", "admin"],
     "/sell": ["user", "admin"],

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
-import { Coupon } from '@/models/Coupon';
+import { Coupon, ICoupon } from '@/models/Coupon';
+import User from '@/models/User'; 
+import mongoose from 'mongoose';
 
 interface CouponData {
   code: string;
@@ -9,24 +11,31 @@ interface CouponData {
   expiryDate: Date;
   maxUsageLimit: number;
   isActive: boolean;
-  createdBy: string; // Assuming you have the createdBy ID from the request or context
+  createdBy: string; 
 }
 
-// Create a new coupon
 export async function POST(request: Request) {
   try {
     await connectDB();
 
     const body = await request.json();
-    const couponData: CouponData = {
-      ...body,
-      expiryDate: new Date(body.expiryDate), // Convert string to Date object
-      createdBy: body.createdBy, // Make sure this is a valid ObjectId
-    };
-    console.log('Received Data:', couponData);
+    console.log('Received Coupon Data:', body);
+
+    // Find or create a default admin user
+    let adminUser = await User.findOne({ role: 'admin' });
+    
+    // If no admin user exists, create a default system admin
+    if (!adminUser) {
+      adminUser = new User({
+        name: 'System Admin',
+        email: 'system.admin@example.com',
+        role: 'admin'
+      });
+      await adminUser.save();
+    }
 
     // Validate input
-    if (!couponData.code || !couponData.discountType || !couponData.discountValue || !couponData.expiryDate) {
+    if (!body.code || !body.discountType || !body.discountValue || !body.expiryDate) {
       return NextResponse.json(
         { success: false, message: 'Missing required fields' },
         { status: 400 }
@@ -34,7 +43,7 @@ export async function POST(request: Request) {
     }
 
     // Check if coupon code already exists
-    const existingCoupon = await Coupon.findOne({ code: couponData.code });
+    const existingCoupon = await Coupon.findOne({ code: body.code });
     if (existingCoupon) {
       return NextResponse.json(
         { success: false, message: 'Coupon code already exists' },
@@ -42,30 +51,55 @@ export async function POST(request: Request) {
       );
     }
 
+    // Prepare coupon data
+    const couponData: Partial<ICoupon> = {
+      code: body.code,
+      discountType: body.discountType,
+      discountValue: body.discountValue,
+      expirationDate: new Date(body.expiryDate),
+      usageLimit: body.maxUsageLimit || 100,
+      minPurchaseAmount: body.minPurchaseAmount || 0,
+      createdBy: adminUser._id,
+      status: body.isActive ? 'active' : 'disabled'
+    };
+
     // Create new coupon
-    const newCoupon = new Coupon({
-      code: couponData.code,
-      discountType: couponData.discountType,
-      discountValue: couponData.discountValue,
-      startDate: new Date(),
-      expirationDate: couponData.expiryDate,
-      usageLimit: couponData.maxUsageLimit,
-      currentUsageCount: 0,
-      status: couponData.isActive ? 'active' : 'disabled',
-      createdBy: couponData.createdBy,
-    });
+    const newCoupon = new Coupon(couponData);
 
     // Save coupon
     await newCoupon.save();
 
     return NextResponse.json(
-      { success: true, coupon: newCoupon },
+      { 
+        success: true, 
+        coupon: {
+          ...newCoupon.toObject(),
+          _id: newCoupon._id.toString() // Convert ObjectId to string for JSON serialization
+        }
+      },
       { status: 201 }
     );
   } catch (error) {
     console.error('Coupon creation error:', error);
+    
+    // More detailed error handling
+    if (error instanceof mongoose.Error.ValidationError) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          message: 'Validation Error',
+          errors: Object.values(error.errors).map(err => err.message)
+        },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json(
-      { success: false, message: 'Internal Server Error' },
+      { 
+        success: false, 
+        message: 'Internal Server Error',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      },
       { status: 500 }
     );
   }
@@ -76,17 +110,32 @@ export async function GET(request: Request) {
   try {
     await connectDB();
 
-    // Fetch all coupons
-    const coupons = await Coupon.find({});
+    // Fetch all coupons and populate the createdBy field
+    const coupons = await Coupon.find({}).populate('createdBy', 'name email');
 
     return NextResponse.json(
-      { success: true, coupons },
+      { 
+        success: true, 
+        coupons: coupons.map(coupon => ({
+          ...coupon.toObject(),
+          _id: coupon._id.toString(),
+          createdBy: coupon.createdBy ? {
+            _id: coupon.createdBy._id.toString(),
+            name: coupon.createdBy.name,
+            email: coupon.createdBy.email
+          } : null
+        }))
+      },
       { status: 200 }
     );
   } catch (error) {
     console.error('Fetch coupons error:', error);
     return NextResponse.json(
-      { success: false, message: 'Internal Server Error' },
+      { 
+        success: false, 
+        message: 'Internal Server Error',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      },
       { status: 500 }
     );
   }

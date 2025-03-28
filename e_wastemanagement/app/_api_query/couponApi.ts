@@ -1,36 +1,47 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
-
 export interface Coupon {
   _id?: string;
   code: string;
-  discountType: string;
+  discountType: 'percentage' | 'fixed';
   discountValue: number;
-  startDate?: Date;
+  minPurchaseAmount: number;
+  maxDiscountAmount?: number;
+  startDate: Date;
   expirationDate: Date;
-  usageLimit?: number;
-  currentUsageCount?: number;
-  status: 'active' | 'disabled';
-  createdBy: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  usageLimit: number;
+  currentUsageCount: number;
+  status: 'active' | 'expired' | 'disabled';
+  createdBy?: {
+    _id: string;
+    name: string;
+    email: string;
+  };
+}
+
+interface CouponsResponse {
+  success: boolean;
+  coupons: Coupon[];
 }
 
 export const couponApi = createApi({
   reducerPath: 'couponApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: '/api/coupon',
-    credentials: 'include' // Ensure credentials are included in requests
+    baseUrl: '/api/coupon', // Note the singular 'coupon'
+    prepareHeaders: (headers) => {
+      return headers;
+    },
+    credentials: 'include'
   }),
   tagTypes: ['Coupons'],
   endpoints: (builder) => ({
-    // Get all coupons
     getCoupons: builder.query<Coupon[], void>({
       query: () => '/',
+      transformResponse: (response: CouponsResponse) => {
+        return response.success ? response.coupons : [];
+      },
       providesTags: ['Coupons']
     }),
-
-    // Create a new coupon
     createCoupon: builder.mutation<Coupon, Partial<Coupon>>({
       query: (newCoupon) => ({
         url: '/',
@@ -39,8 +50,6 @@ export const couponApi = createApi({
       }),
       invalidatesTags: ['Coupons']
     }),
-
-    // Update an existing coupon
     updateCoupon: builder.mutation<Coupon, { id: string, updatedCoupon: Partial<Coupon> }>({
       query: ({ id, updatedCoupon }) => ({
         url: '/',
@@ -49,8 +58,6 @@ export const couponApi = createApi({
       }),
       invalidatesTags: ['Coupons']
     }),
-
-    // Delete a coupon
     deleteCoupon: builder.mutation<void, string>({
       query: (id) => ({
         url: '/',
@@ -62,7 +69,6 @@ export const couponApi = createApi({
   })
 });
 
-// Export hooks for usage in components
 export const {
   useGetCouponsQuery,
   useCreateCouponMutation,
