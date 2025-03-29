@@ -5,27 +5,30 @@ import { jwtVerify } from 'jose';
 
 // Helper function to verify JWT token
 async function verifyToken(request: NextRequest) {
-  try {
-    // Get authorization header
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return null;
-    }
-    
-    const token = authHeader.split(' ')[1];
-    const secret = process.env.JWT_SECRET;
-    
-    if (!secret) {
-      console.error("JWT_SECRET is not defined in environment variables");
-      return null;
-    }
-    
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
-    return payload;
-  } catch (error) {
-    console.error('Token verification error:', error);
-    return null;
+  let token: string | undefined;
+
+  // First try to get token from Authorization header
+  const authHeader = request.headers.get('authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1];
+  } 
+  // If not found, try to get from cookie
+  else {
+    const cookie = request.cookies.get('accessToken');
+    token = cookie?.value;
   }
+
+  if (!token) {
+    throw new Error('Unauthorized: No token provided');
+  }
+
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET not defined');
+  }
+
+  const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
+  return payload;
 }
 
 // Check if user has admin role
@@ -39,7 +42,7 @@ export async function GET(request: NextRequest) {
     await connectDB();
     
     // Verify token and get user payload
-    const payload = await verifyToken(request);
+    const payload: any = await verifyToken(request);
     if (!payload) {
       return NextResponse.json(
         { success: false, message: 'Unauthorized' },

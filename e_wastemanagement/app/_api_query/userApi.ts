@@ -40,13 +40,10 @@ export const userApi = createApi({
   reducerPath: 'userApi',
   baseQuery: fetchBaseQuery({
     baseUrl: '/api',
-    prepareHeaders: (headers, { getState }) => {
-      const token = (getState() as RootState).auth.token;
-      if (token) {
-        headers.set('authorization', `Bearer ${token}`);
-      }
+    prepareHeaders: (headers) => {
       return headers;
     },
+    credentials: 'include'
   }),
   tagTypes: ['User'],
   endpoints: (builder) => ({
