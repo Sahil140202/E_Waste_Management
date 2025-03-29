@@ -1,8 +1,7 @@
-'use client'
+'use client';
 
 import { useState, useEffect } from 'react';
 import BuyForm from './buyForm';
-import RatingComponent from '@/components/ratingComponent';
 import { 
   Smartphone, 
   Laptop, 
@@ -10,11 +9,10 @@ import {
   ShoppingCart,
   Tag,
   Star,
-  LogIn
+  StarHalf,
 } from "lucide-react";
-import { useGetUsersQuery } from '@/app/_api_query/userApi'; // Update with correct path
-import { useSubmitRatingMutation, useGetItemRatingsQuery, ratingApi } from '@/app/_api_query/ratingApi';
-import { toast } from 'react-toastify';
+import { useSubmitRatingMutation, useGetItemRatingsQuery } from '@/app/_api_query/ratingApi';
+import { jwtDecode } from 'jwt-decode'; // Make sure to install this package: npm install jwt-decode
 
 export interface EWasteItem {
   _id: string;
@@ -26,42 +24,187 @@ export interface EWasteItem {
   weight: number;
   images: string[];
   createdAt: Date;
-}
-
-interface EWasteItemWithRatings extends EWasteItem {
   averageRating?: number;
   totalRatings?: number;
 }
 
-export default function BuyPage() {
-  // User state using RTK Query
-  const { data: userResponse, isLoading: isUserLoading } = useGetUsersQuery();
-  const userId = Array.isArray(userResponse?.data) 
-    ? undefined 
-    : userResponse?.data?.id;
+// Star Rating Component for display
+const StarRating = ({ rating }: { rating: number }) => {
+  const fullStars = Math.floor(rating);
+  const halfStar = rating % 1 >= 0.5;
+  const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
+  
+  return (
+    <div className="flex items-center">
+      {[...Array(fullStars)].map((_, i) => (
+        <Star key={`full-${i}`} className="text-yellow-500 fill-yellow-500" size={16} />
+      ))}
+      {halfStar && <StarHalf className="text-yellow-500 fill-yellow-500" size={16} />}
+      {[...Array(emptyStars)].map((_, i) => (
+        <Star key={`empty-${i}`} className="text-gray-300" size={16} />
+      ))}
+      <span className="ml-1 text-sm text-gray-600">({rating.toFixed(1)})</span>
+    </div>
+  );
+};
 
-  // Component state
-  const [items, setItems] = useState<EWasteItemWithRatings[]>([]);
+// User Rating Input Component
+const RatingInput = ({ itemId, onRatingSubmit }: { itemId: string, onRatingSubmit: () => void }) => {
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [submitRating, { isLoading }] = useSubmitRatingMutation();
+
+  // Extract user ID from JWT in cookies when component mounts
+  useEffect(() => {
+    const getCookieValue = (name: string) => {
+      const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+      return match ? match[2] : null;
+    };
+
+    // Try to get token from cookies - check both possible cookie names
+    const token = getCookieValue('token') || getCookieValue('accessToken');
+    
+    if (token) {
+      try {
+        const decoded = jwtDecode<any>(token);
+        // Extract user ID from the decoded token - adjust based on your JWT structure
+        setUserId(decoded.sub || decoded.id || decoded.userId || decoded._id);
+      } catch (error) {
+        console.error("Error decoding JWT:", error);
+      }
+    }
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!userId) {
+      // Handle not logged in case
+      alert("Please log in to submit a rating");
+      return;
+    }
+    
+    try {
+      await submitRating({
+        itemId,
+        userId,
+        rating,
+        comment: comment.trim() || undefined
+      }).unwrap();
+      
+      // Reset form
+      setRating(0);
+      setComment("");
+      setShowForm(false);
+      onRatingSubmit();
+    } catch (error) {
+      console.error("Failed to submit rating:", error);
+    }
+  };
+
+  return (
+    <div className="mt-2">
+      {!userId ? (
+        <div className="text-sm text-gray-600">
+          <a href="/auth" className="text-purple-600 hover:text-purple-800 underline">Log in</a> to rate this item
+        </div>
+      ) : !showForm ? (
+        <button 
+          onClick={() => setShowForm(true)}
+          className="text-sm text-purple-600 hover:text-purple-800 underline"
+        >
+          Rate this item
+        </button>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-2">
+          <div className="flex items-center">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                size={20}
+                className={`cursor-pointer ${
+                  (hoverRating || rating) >= star
+                    ? "text-yellow-500 fill-yellow-500"
+                    : "text-gray-300"
+                }`}
+                onClick={() => setRating(star)}
+                onMouseEnter={() => setHoverRating(star)}
+                onMouseLeave={() => setHoverRating(0)}
+              />
+            ))}
+          </div>
+          
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Add a comment (optional)"
+            className="w-full p-2 text-sm border border-gray-200 rounded"
+            rows={2}
+          />
+          
+          <div className="flex space-x-2">
+            <button
+              type="submit"
+              disabled={rating === 0 || isLoading}
+              className="px-3 py-1 text-sm bg-purple-500 text-white rounded hover:bg-purple-600 disabled:bg-gray-300"
+            >
+              {isLoading ? "Submitting..." : "Submit"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="px-3 py-1 text-sm border border-gray-200 rounded hover:bg-gray-100"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+};
+
+// Item Rating Display Component
+const ItemRatings = ({ itemId }: { itemId: string }) => {
+  const { data, isLoading, refetch } = useGetItemRatingsQuery(itemId);
+  
+  if (isLoading) {
+    return <div className="text-sm text-gray-500">Loading ratings...</div>;
+  }
+  
+  if (!data) {
+    return <div className="text-sm text-gray-500">No ratings available</div>;
+  }
+  
+  return (
+    <div className="mt-2">
+      <div className="flex items-center">
+        <StarRating rating={data.averageRating || 0} />
+        <span className="ml-2 text-sm text-gray-600">
+          ({data.totalRatings || 0} {data.totalRatings === 1 ? 'review' : 'reviews'})
+        </span>
+      </div>
+      <RatingInput itemId={itemId} onRatingSubmit={refetch} />
+    </div>
+  );
+};
+
+export default function BuyPage() {
+  const [items, setItems] = useState<EWasteItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deviceTypeFilter, setDeviceTypeFilter] = useState("All");
   const [conditionFilter, setConditionFilter] = useState("All");
   const [priceRange, setPriceRange] = useState({ min: 0, max: 1000 });
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedItem, setSelectedItem] = useState<EWasteItemWithRatings | null>(null);
-  const [ratingItem, setRatingItem] = useState<string | null>(null);
+  const [selectedItem, setSelectedItem] = useState<EWasteItem | null>(null);
   const [pagination, setPagination] = useState({
     page: 1,
     totalPages: 1,
     total: 0
   });
-
-  // Set userId in ratingApi when it changes
-  useEffect(() => {
-    if (userId) {
-      // Assuming you have a method to set userId in ratingApi
-      // ratingApi.setUserId(userId);
-    }
-  }, [userId]);
 
   const fetchEWasteItems = async () => {
     try {
@@ -85,36 +228,18 @@ export default function BuyPage() {
 
       if (!response.ok) {
         throw new Error('Failed to fetch e-waste items');
-      }/
+      }
 
       const data = await response.json();
-      
-      const itemsWithRatings = await Promise.all(
-        data.items.map(async (item: EWasteItem) => {
-          try {
-            const ratingData = await ratingApi.getItemRatings(item._id);
-            return {
-              ...item,
-              averageRating: ratingData.averageRating,
-              totalRatings: ratingData.totalRatings
-            };
-          } catch (err) {
-            console.error(`Failed to fetch ratings for item ${item._id}:`, err);
-            return item;
-          }
-        })
-      );
-
-      setItems(itemsWithRatings);
+      setItems(data.items);
       setPagination({
         page: data.page,
         totalPages: data.totalPages,
         total: data.total
       });
+      setIsLoading(false);
     } catch (err) {
       console.error(err);
-      toast.error('Failed to load items');
-    } finally {
       setIsLoading(false);
     }
   };
@@ -149,65 +274,12 @@ export default function BuyPage() {
     }
   };
 
-  const handleBuyClick = (item: EWasteItemWithRatings) => {
+  const handleBuyClick = (item: EWasteItem) => {
     setSelectedItem(item);
   };
 
   const handleCloseBuyForm = () => {
     setSelectedItem(null);
-  };
-
-  const handleRateClick = (itemId: string) => {
-    if (!userId) {
-      toast.info('Please login to rate items', {
-        icon: <LogIn size={20} />,
-        autoClose: 3000
-      });
-      return;
-    }
-    setRatingItem(ratingItem === itemId ? null : itemId);
-  };
-
-  const handleRatingSubmitted = async (itemId: string, rating: number) => {
-    try {
-      await ratingApi.submitRating(itemId, { rating });
-      const ratingData = await ratingApi.getItemRatings(itemId);
-
-      setItems(prevItems => 
-        prevItems.map(item => 
-          item._id === itemId 
-            ? { ...item, averageRating: ratingData.averageRating, totalRatings: ratingData.totalRatings }
-            : item
-        )
-      );
-      
-      setRatingItem(null);
-      toast.success('Rating submitted successfully!');
-    } catch (err) {
-      console.error('Failed to submit rating:', err);
-      toast.error('Failed to submit rating');
-    }
-  };
-
-  const renderRating = (averageRating?: number, totalRatings?: number) => {
-    if (averageRating === undefined || totalRatings === undefined) {
-      return (
-        <div className="text-gray-400 text-xs flex items-center">
-          <Star size={14} className="mr-1" />
-          <span>No ratings yet</span>
-        </div>
-      );
-    }
-
-    return (
-      <div className="flex items-center">
-        <div className="text-yellow-500 text-xs font-medium flex items-center">
-          <Star size={14} className="fill-yellow-500 mr-1" />
-          <span>{averageRating.toFixed(1)}</span>
-        </div>
-        <span className="text-gray-500 text-xs ml-1">({totalRatings})</span>
-      </div>
-    );
   };
 
   return (
@@ -226,19 +298,10 @@ export default function BuyPage() {
           </p>
         </div>
 
-        {/* Login Prompt */}
-        {!userId && !isUserLoading && (
-          <div className="bg-yellow-50 text-yellow-800 p-4 text-center">
-            <p className="flex items-center justify-center gap-2">
-              <LogIn size={18} />
-              Please <a href="/login" className="text-blue-600 font-medium hover:underline">login</a> to rate items and access all features
-            </p>
-          </div>
-        )}
-
         {/* Filters Section */}
         <div className="p-6 bg-gray-50 border-b border-gray-100">
           <form className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* Device Type Filter */}
             <div className="relative">
               <select 
                 className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm appearance-none text-gray-800 font-medium"
@@ -252,6 +315,7 @@ export default function BuyPage() {
               </select>
             </div>
 
+            {/* Condition Filter */}
             <div className="relative">
               <select 
                 className="w-full p-3 border border-gray-200 rounded-lg bg-white shadow-sm appearance-none text-gray-800 font-medium"
@@ -265,6 +329,7 @@ export default function BuyPage() {
               </select>
             </div>
 
+            {/* Price Range Filters */}
             <div className="relative">
               <input
                 type="number"
@@ -288,6 +353,7 @@ export default function BuyPage() {
               />
             </div>
 
+            {/* Search Input */}
             <div className="col-span-full relative">
               <input
                 type="text"
@@ -311,48 +377,38 @@ export default function BuyPage() {
               <p className="text-gray-700 text-xl">No devices found matching your filters.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
-              {items.map((item) => (
-                <div 
-                  key={item._id} 
-                  className="bg-white border border-gray-100 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden transform hover:scale-[1.02]"
-                >
-                  <div className="w-full h-56 bg-gray-100 flex items-center justify-center">
-                    {getDeviceIcon(item.deviceType)}
-                  </div>
-
-                  <div className="p-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-lg font-bold text-gray-800">{item.brand} {item.model}</h3>
-                      <span 
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(item.condition)}`}
-                      >
-                        {item.condition}
-                      </span>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                {items.map((item) => (
+                  <div 
+                    key={item._id} 
+                    className="bg-white border border-gray-100 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden transform hover:scale-105"
+                  >
+                    {/* Device Image Placeholder */}
+                    <div className="w-full h-56 bg-gray-100 flex items-center justify-center">
+                      {getDeviceIcon(item.deviceType)}
                     </div>
 
-                    <div className="mb-3">
-                      {renderRating(item.averageRating, item.totalRatings)}
-                    </div>
-
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center">
-                        <Tag size={16} className="text-green-500 mr-2" />
-                        <span className="text-xl font-bold text-green-600">
-                          ₹{item.estimatedPrice.toFixed(2)}
+                    <div className="p-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="text-lg font-bold text-gray-800">{item.brand} {item.model}</h3>
+                        <span 
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${getConditionColor(item.condition)}`}
+                        >
+                          {item.condition}
                         </span>
                       </div>
-                      <div className="flex gap-2">
-                        <button 
-                          className={`bg-amber-500 text-white px-3 py-2 rounded-lg hover:bg-amber-600 transition-colors ${
-                            !userId ? 'opacity-50 cursor-not-allowed' : ''
-                          }`}
-                          onClick={() => handleRateClick(item._id)}
-                          disabled={!userId}
-                          title={!userId ? "Please login to rate items" : ""}
-                        >
-                          Rate
-                        </button>
+
+                      {/* Rating Display Section */}
+                      <ItemRatings itemId={item._id} />
+
+                      <div className="flex justify-between items-center mt-3">
+                        <div className="flex items-center">
+                          <Tag size={16} className="text-green-500 mr-2" />
+                          <span className="text-xl font-bold text-green-600">
+                          ₹{item.estimatedPrice.toFixed(2)}
+                          </span>
+                        </div>
                         <button 
                           className="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600 transition-colors"
                           onClick={() => handleBuyClick(item)}
@@ -361,21 +417,43 @@ export default function BuyPage() {
                         </button>
                       </div>
                     </div>
-                    
-                    {ratingItem === item._id && (
-                      <RatingComponent 
-                        itemId={item._id} 
-                        onRatingSubmitted={(rating) => 
-                          handleRatingSubmitted(item._id, rating)
-                        } 
-                      />
-                    )}
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+
+              {/* Pagination */}
+              <div className="flex justify-center items-center space-x-4 mt-6">
+                <button 
+                  onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
+                  disabled={pagination.page === 1}
+                  className="flex items-center px-4 py-2 bg-purple-500 text-white rounded-lg disabled:opacity-50 hover:bg-purple-600 transition-colors"
+                >
+                  Previous
+                </button>
+                
+                <span className="text-gray-700">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                
+                <button 
+                  onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
+                  disabled={pagination.page === pagination.totalPages}
+                  className="flex items-center px-4 py-2 bg-purple-500 text-white rounded-lg disabled:opacity-50 hover:bg-purple-600 transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </>
           )}
         </div>
+
+        {/* Buy Form Modal */}
+        {selectedItem && (
+          <BuyForm 
+            item={selectedItem} 
+            onClose={handleCloseBuyForm} 
+          />
+        )}
       </div>
     </div>
   );
