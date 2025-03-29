@@ -19,6 +19,14 @@ export async function POST(request: Request) {
       );
     }
     
+    // Check if the user is disabled
+    if (user.isDisabled) {
+      return NextResponse.json(
+        { success: false, message: 'Your account has been disabled. Please contact an administrator.' },
+        { status: 403 }
+      );
+    }
+    
     // Check if password matches
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
@@ -39,10 +47,10 @@ export async function POST(request: Request) {
     }
     
     // Generate JWT token using jose
-    const token = await new SignJWT({ 
-      id: user._id.toString(), 
+    const token = await new SignJWT({
+      id: user._id.toString(),
       email: user.email,
-      role: user.role 
+      role: user.role
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()

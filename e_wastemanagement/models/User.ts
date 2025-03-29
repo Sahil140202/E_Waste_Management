@@ -1,4 +1,3 @@
-// models/User.ts
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
@@ -27,6 +26,10 @@ const UserSchema = new mongoose.Schema({
     type: String,
     enum: ['user', 'admin'],
     default: 'user',
+  },
+  isDisabled: {
+    type: Boolean,
+    default: false,
   },
   createdAt: {
     type: Date,

@@ -3,6 +3,7 @@ import authReducer from "./features/auth/authSlice";
 import { authApi } from "./app/_api_query/authApi";
 import { sellApi } from "./app/_api_query/sellApi";
 import { couponApi } from './app/_api_query/couponApi';
+import { userApi } from './app/_api_query/userApi';
 
 export const store = configureStore({
   reducer: {
@@ -10,12 +11,14 @@ export const store = configureStore({
     [authApi.reducerPath]: authApi.reducer,
     [sellApi.reducerPath]: sellApi.reducer,
     [couponApi.reducerPath]: couponApi.reducer,
+    [userApi.reducerPath]: userApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
       authApi.middleware,
       sellApi.middleware,
-      couponApi.middleware
+      couponApi.middleware,
+      userApi.middleware
     ),
 });
 
