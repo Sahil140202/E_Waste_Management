@@ -1,14 +1,20 @@
-'use client';
-
+'use client'
 import { useState, useEffect } from 'react';
 import BuyForm from './buyForm';
+import RatingComponent from '@/components/ratingComponent';
 import { 
   Smartphone, 
   Laptop, 
   Tablet, 
   ShoppingCart,
   Tag,
+  Star,
 } from "lucide-react";
+import ratingApi, { 
+  formatRatingAsStars, 
+  formatRatingText, 
+  RatingListResponse 
+} from '@/app/_api_query/ratingApi';
 
 export interface EWasteItem {
   _id: string;
@@ -22,19 +28,58 @@ export interface EWasteItem {
   createdAt: Date;
 }
 
+// Extended interface with ratings information
+interface EWasteItemWithRatings extends EWasteItem {
+  averageRating?: number;
+  totalRatings?: number;
+}
+
 export default function BuyPage() {
-  const [items, setItems] = useState<EWasteItem[]>([]);
+  const [items, setItems] = useState<EWasteItemWithRatings[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deviceTypeFilter, setDeviceTypeFilter] = useState("All");
   const [conditionFilter, setConditionFilter] = useState("All");
   const [priceRange, setPriceRange] = useState({ min: 0, max: 1000 });
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedItem, setSelectedItem] = useState<EWasteItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<EWasteItemWithRatings | null>(null);
+  const [ratingItem, setRatingItem] = useState<string | null>(null); // Track which item is being rated
   const [pagination, setPagination] = useState({
     page: 1,
     totalPages: 1,
     total: 0
   });
+  const [userId, setUserId] = useState<string | null>(null);
+
+  // Fetch user ID from database on component mount
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        const response = await fetch('/api/users', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch current user');
+        }
+
+        const userData = await response.json();
+        
+        if (userData && userData._id) {
+          setUserId(userData._id);
+          ratingApi.setUserId(userData._id);
+        } else {
+          console.error('User ID not found in response');
+        }
+      } catch (error) {
+        console.error('Error fetching current user:', error);
+      }
+    };
+
+    fetchCurrentUser();
+  }, []);
 
   const fetchEWasteItems = async () => {
     try {
@@ -61,7 +106,25 @@ export default function BuyPage() {
       }
 
       const data = await response.json();
-      setItems(data.items);
+      
+      // Fetch ratings for each item
+      const itemsWithRatings = await Promise.all(
+        data.items.map(async (item: EWasteItem) => {
+          try {
+            const ratingData: RatingListResponse = await ratingApi.getItemRatings(item._id);
+            return {
+              ...item,
+              averageRating: ratingData.averageRating,
+              totalRatings: ratingData.totalRatings
+            };
+          } catch (err) {
+            console.error(`Failed to fetch ratings for item ${item._id}:`, err);
+            return item;
+          }
+        })
+      );
+
+      setItems(itemsWithRatings);
       setPagination({
         page: data.page,
         totalPages: data.totalPages,
@@ -104,12 +167,70 @@ export default function BuyPage() {
     }
   };
 
-  const handleBuyClick = (item: EWasteItem) => {
+  const handleBuyClick = (item: EWasteItemWithRatings) => {
     setSelectedItem(item);
   };
 
   const handleCloseBuyForm = () => {
     setSelectedItem(null);
+  };
+
+  // Handle toggle of rating component
+  const handleRateClick = (itemId: string) => {
+    if (!userId) {
+      alert('You need to be logged in to rate items');
+      return;
+    }
+    
+    // Toggle rating component visibility for this item
+    setRatingItem(ratingItem === itemId ? null : itemId);
+  };
+
+  // Handle rating submission callback from RatingComponent
+  const handleRatingSubmitted = async (itemId: string, rating: number) => {
+    try {
+      // Submit the rating to the backend
+      await ratingApi.submitRating(itemId, { rating });
+
+      // Fetch updated ratings for the item
+      const ratingData: RatingListResponse = await ratingApi.getItemRatings(itemId);
+
+      // Update the item's rating in the state
+      setItems(prevItems => 
+        prevItems.map(item => 
+          item._id === itemId 
+            ? { ...item, averageRating: ratingData.averageRating, totalRatings: ratingData.totalRatings }
+            : item
+        )
+      );
+      
+      // Hide the rating component after submission
+      setRatingItem(null);
+    } catch (err) {
+      console.error('Failed to submit rating:', err);
+    }
+  };
+
+  // Function to render star ratings
+  const renderRating = (averageRating?: number, totalRatings?: number) => {
+    if (averageRating === undefined || totalRatings === undefined) {
+      return (
+        <div className="text-gray-400 text-xs flex items-center">
+          <Star size={14} className="mr-1" />
+          <span>No ratings yet</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex items-center">
+        <div className="text-yellow-500 text-xs font-medium flex items-center">
+          <Star size={14} className="fill-yellow-500 mr-1" />
+          <span>{averageRating.toFixed(1)}</span>
+        </div>
+        <span className="text-gray-500 text-xs ml-1">({totalRatings})</span>
+      </div>
+    );
   };
 
   return (
@@ -229,20 +350,44 @@ export default function BuyPage() {
                         </span>
                       </div>
 
+                      {/* Rating display */}
+                      <div className="mb-3">
+                        {renderRating(item.averageRating, item.totalRatings)}
+                      </div>
+
                       <div className="flex justify-between items-center">
                         <div className="flex items-center">
                           <Tag size={16} className="text-green-500 mr-2" />
                           <span className="text-xl font-bold text-green-600">
-                          ₹{item.estimatedPrice.toFixed(2)}
+                            ₹{item.estimatedPrice.toFixed(2)}
                           </span>
                         </div>
-                        <button 
-                          className="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600 transition-colors"
-                          onClick={() => handleBuyClick(item)}
-                        >
-                          Buy Now
-                        </button>
+                        <div className="flex gap-2">
+                          {/* Rating button */}
+                          <button 
+                            className="bg-amber-500 text-white px-3 py-2 rounded-lg hover:bg-amber-600 transition-colors"
+                            onClick={() => handleRateClick(item._id)}
+                          >
+                            Rate
+                          </button>
+                          <button 
+                            className="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600 transition-colors"
+                            onClick={() => handleBuyClick(item)}
+                          >
+                            Buy Now
+                          </button>
+                        </div>
                       </div>
+                      
+                      {/* Rating Component - will only show when ratingItem matches this item's ID */}
+                      {ratingItem === item._id && (
+                        <RatingComponent 
+                          itemId={item._id} 
+                          onRatingSubmitted={(rating) => 
+                            handleRatingSubmitted(item._id, rating)
+                          } 
+                        />
+                      )}
                     </div>
                   </div>
                 ))}
