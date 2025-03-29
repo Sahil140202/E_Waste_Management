@@ -99,7 +99,7 @@ export const userApi = createApi({
       query: (data) => ({
         url: '/users/disable',
         method: 'PATCH',
-        body: data,
+        body: data, 
       }),
       invalidatesTags: (_result, _error, { id }) => [{ type: 'User', id }],
     }),

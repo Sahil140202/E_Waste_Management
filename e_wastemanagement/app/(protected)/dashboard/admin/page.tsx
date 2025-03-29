@@ -120,15 +120,15 @@ export default function AdminDashboard() {
   // Toggle user active status
   const handleToggleUserStatus = async (userId: string, currentStatus: boolean) => {
     try {
-      await toggleUserStatus({
-        id: userId,
-        isDisabled: !currentStatus
-      }).unwrap();
+      const dataToSend = { id: userId, isDisabled: !currentStatus };
+      console.log("Frontend sending:", dataToSend); // 确保这里id是正确的
+      
+      const response = await toggleUserStatus(dataToSend).unwrap();
+      console.log("Response received:", response);
       
       refetch(); // Refresh the user list
     } catch (error) {
       console.error('Failed to toggle user status:', error);
-      // Handle error (show notification, etc.)
     }
   };
 
@@ -579,16 +579,16 @@ export default function AdminDashboard() {
                             {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <button
-                              onClick={() => handleToggleUserStatus(user.id, user.isDisabled)}
-                              disabled={isTogglingStatus}
-                              className={`mr-3 px-2 py-1 rounded text-xs font-medium ${!user.isDisabled 
-                                ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' 
-                                : 'bg-green-100 text-green-800 hover:bg-green-200'
-                              }`}
-                            >
-                              {isTogglingStatus ? 'Processing...' : !user.isDisabled ? 'Deactivate' : 'Activate'}
-                            </button>
+                          <button
+  onClick={() => handleToggleUserStatus(user.id, user.isDisabled)}
+  disabled={isTogglingStatus}
+  className={`mr-3 px-2 py-1 rounded text-xs font-medium ${!user.isDisabled 
+    ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' 
+    : 'bg-green-100 text-green-800 hover:bg-green-200'
+  }`}
+>
+  {isTogglingStatus ? 'Processing...' : !user.isDisabled ? 'Deactivate' : 'Activate'}
+</button>
                             <button
                               onClick={() => {
                                 setCurrentUser(user);

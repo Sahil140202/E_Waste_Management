@@ -64,6 +64,13 @@ export async function GET(request: NextRequest) {
         );
       }
       
+      // const user = await User.findById(userId).select('-password');
+      // if (!user) {
+      //   return NextResponse.json(
+      //     { success: false, message: 'User not found' },
+      //     { status: 404 }
+      //   );
+      // }
       const user = await User.findById(userId).select('-password');
       if (!user) {
         return NextResponse.json(
@@ -72,7 +79,18 @@ export async function GET(request: NextRequest) {
         );
       }
       
-      return NextResponse.json({ success: true, data: user });
+      const transformedUser = {
+        id: user._id.toString(), // Convert ObjectId to string
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isDisabled: user.isDisabled,
+        createdAt: user.createdAt,
+        department: user.department,
+        lastLogin: user.lastLogin
+      };
+      
+      return NextResponse.json({ success: true, data: transformedUser });
     }
     
     // Get all users (admin only)
@@ -84,7 +102,18 @@ export async function GET(request: NextRequest) {
     
     // Admin can get all users
     const users = await User.find().select('-password');
-    return NextResponse.json({ success: true, data: users });
+    const transformedUsers = users.map(user => ({
+      id: user._id.toString(), // Convert ObjectId to string
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isDisabled: user.isDisabled,
+      createdAt: user.createdAt,
+      department: user.department,
+      lastLogin: user.lastLogin
+    }));
+    
+    return NextResponse.json({ success: true, data: transformedUsers });
   } catch (error) {
     console.error('Error fetching users:', error);
     return NextResponse.json(

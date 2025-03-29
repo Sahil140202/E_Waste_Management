@@ -54,6 +54,7 @@ export async function PATCH(request: NextRequest) {
     }
     
     const body = await request.json();
+    console.log("Backend received:", body);
     const { id, isDisabled } = body;
     
     if (id === undefined || isDisabled === undefined) {
