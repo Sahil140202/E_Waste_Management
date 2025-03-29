@@ -49,20 +49,25 @@ export default function AdminDashboard() {
   const [deleteUser, { isLoading: isDeleting }] = useDeleteUserMutation();
   const [toggleUserStatus, { isLoading: isTogglingStatus }] = useToggleUserStatusMutation();
   
-  // Extract users from the response
-  const users: User[] = usersResponse?.data && Array.isArray(usersResponse.data) 
-    ? usersResponse.data.map(user => ({
-        ...user,
-        role: user.role as 'user' | 'admin' | 'manager', // Ensure role matches the expected type
-      }))
+  // Safely extract users from the response - handle null/undefined case
+  const users: User[] = usersResponse?.data ? 
+    (Array.isArray(usersResponse.data) 
+      ? usersResponse.data.map(user => ({
+          ...user,
+          role: user.role as 'user' | 'admin' | 'manager', // Ensure role matches the expected type
+        }))
+      : [usersResponse.data].map(user => ({
+          ...user,
+          role: user.role as 'user' | 'admin' | 'manager',
+        })))
     : [];
 
   // Filter users based on search query
   const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    user.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     user.department?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    user.role.toLowerCase().includes(searchQuery.toLowerCase())
+    user.role?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   // User CRUD operations
@@ -346,7 +351,6 @@ export default function AdminDashboard() {
 
   // Main content rendering based on active section
   const renderContent = () => {
-    // Show loading state
     if (isLoading) {
       return (
         <div className="w-full text-center py-10">
@@ -356,7 +360,6 @@ export default function AdminDashboard() {
       );
     }
     
-    // Show error state
     if (isError) {
       return (
         <div className="w-full bg-red-50 text-center py-10 rounded-xl">
@@ -381,8 +384,8 @@ export default function AdminDashboard() {
             <div className="bg-white rounded-xl shadow-md p-6 mb-8">
               <h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
               <div className="space-y-4">
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className="flex items-start">
+                {[1, 2, 3].map((item, i) => (
+                  <div key={`activity-${i}`} className="flex items-start">
                     <div className="bg-blue-100 p-2 rounded-full mr-3">
                       <ActivityIcon size={16} className="text-blue-600" />
                     </div>
@@ -420,44 +423,51 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {users.slice(0, 3).map(user => (
-                      <tr key={user.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="h-10 w-10 flex-shrink-0 bg-gray-200 rounded-full flex items-center justify-center">
-                              <span className="text-gray-600 font-medium">
-                                {user.name.split(' ').map(n => n[0]).join('')}
-                              </span>
+                    {users && users.length > 0 ? (
+                      users.slice(0, Math.min(3, users.length)).map(user => (
+                        <tr key={user.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="h-10 w-10 flex-shrink-0 bg-gray-200 rounded-full flex items-center justify-center">
+                                <span className="text-gray-600 font-medium">
+                                  {user.name && user.name.split(' ').map(n => n[0]).join('')}
+                                </span>
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900">{user.name}</div>
+                                <div className="text-xs text-gray-500">{user.department || 'No Department'}</div>
+                              </div>
                             </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                              <div className="text-xs text-gray-500">{user.department || 'No Department'}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{user.email}</td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                            ${
-                              user.role === 'admin' 
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{user.email}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                              ${user.role === 'admin' 
                                 ? 'bg-red-100 text-red-800' 
                                 : user.role === 'manager' 
                                   ? 'bg-blue-100 text-blue-800' 
                                   : 'bg-green-100 text-green-800'
-                            }
-                          `}>
-                            {user.role}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                            ${!user.isDisabled ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
-                          `}>
-                            {!user.isDisabled ? 'Active' : 'Inactive'}
-                          </span>
+                              }
+                            `}>
+                              {user.role}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                              ${!user.isDisabled ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
+                            `}>
+                              {!user.isDisabled ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-6 text-center text-gray-500">
+                          No users found. Add some users to get started.
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -482,7 +492,7 @@ export default function AdminDashboard() {
                 Add New User
               </button>
             </div>
-
+  
             <div className="bg-white rounded-xl shadow-md overflow-hidden">
               <div className="p-5 border-b">
                 <div className="flex items-center">
@@ -527,87 +537,87 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {filteredUsers.map(user => (
-                      <tr key={user.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="h-10 w-10 flex-shrink-0 bg-gray-200 rounded-full flex items-center justify-center">
-                              <span className="text-gray-600 font-medium">
-                                {user.name.split(' ').map(n => n[0]).join('')}
-                              </span>
+                    {filteredUsers && filteredUsers.length > 0 ? (
+                      filteredUsers.map(user => (
+                        <tr key={user.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="h-10 w-10 flex-shrink-0 bg-gray-200 rounded-full flex items-center justify-center">
+                                <span className="text-gray-600 font-medium">
+                                  {user.name ? user.name.split(' ').map(n => n[0]).join('') : ''}
+                                </span>
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900">{user.name}</div>
+                                <div className="text-xs text-gray-500">ID: {user.id ? user.id.slice(0, 8) : ''}...</div>
+                              </div>
                             </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                              <div className="text-xs text-gray-500">ID: {user.id.slice(0, 8)}...</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.email}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.department || 'N/A'}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            user.role === 'admin' 
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.email}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{user.department || 'N/A'}</td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${user.role === 'admin' 
                               ? 'bg-red-100 text-red-800' 
                               : user.role === 'manager' 
                                 ? 'bg-blue-100 text-blue-800' 
                                 : 'bg-green-100 text-green-800'
-                          }`}>
-                            {user.role}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div 
-                              className={`h-3 w-3 rounded-full mr-2 ${!user.isDisabled ? 'bg-green-500' : 'bg-gray-400'}`}
-                            ></div>
-                            <span className="text-sm text-gray-500">
-                              {!user.isDisabled ? 'Active' : 'Inactive'}
+                            }`}>
+                              {user.role}
                             </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(user.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <button
-                            onClick={() => handleToggleUserStatus(user.id, user.isDisabled)}
-                            disabled={isTogglingStatus}
-                            className={`mr-3 px-2 py-1 rounded text-xs font-medium ${
-                              !user.isDisabled 
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div 
+                                className={`h-3 w-3 rounded-full mr-2 ${!user.isDisabled ? 'bg-green-500' : 'bg-gray-400'}`}
+                              ></div>
+                              <span className="text-sm text-gray-500">
+                                {!user.isDisabled ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button
+                              onClick={() => handleToggleUserStatus(user.id, user.isDisabled)}
+                              disabled={isTogglingStatus}
+                              className={`mr-3 px-2 py-1 rounded text-xs font-medium ${!user.isDisabled 
                                 ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200' 
                                 : 'bg-green-100 text-green-800 hover:bg-green-200'
-                            }`}
-                          >
-                            {isTogglingStatus ? 'Processing...' : !user.isDisabled ? 'Deactivate' : 'Activate'}
-                          </button>
-                          <button
-                            onClick={() => {
-                              setCurrentUser(user);
-                              setIsUserModalOpen(true);
-                            }}
-                            className="mr-3 text-blue-600 hover:text-blue-900"
-                            disabled={isUpdating}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDeleteUser(user.id)}
-                            className="text-red-600 hover:text-red-900"
-                            disabled={isDeleting}
-                          >
-                            Delete
-                          </button>
+                              }`}
+                            >
+                              {isTogglingStatus ? 'Processing...' : !user.isDisabled ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button
+                              onClick={() => {
+                                setCurrentUser(user);
+                                setIsUserModalOpen(true);
+                              }}
+                              className="mr-3 text-blue-600 hover:text-blue-900"
+                              disabled={isUpdating}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDeleteUser(user.id)}
+                              className="text-red-600 hover:text-red-900"
+                              disabled={isDeleting}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={7} className="px-6 py-10 text-center">
+                          <p className="text-gray-500">No users found matching your search.</p>
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
-                
-                {filteredUsers.length === 0 && (
-                  <div className="px-6 py-10 text-center">
-                    <p className="text-gray-500">No users found matching your search.</p>
-                  </div>
-                )}
               </div>
               
               <div className="bg-gray-50 px-6 py-3 flex items-center justify-between">
@@ -623,45 +633,46 @@ export default function AdminDashboard() {
             </div>
           </div>
         );
-        
-      case 'coupons':
-        return (
-          <div className="w-full bg-white p-8 rounded-xl shadow-md">
-            <h2 className="text-2xl font-bold mb-6">Coupon Management</h2>
-            <p className="text-gray-600 mb-8">
-              You're being redirected to the Coupon Management System...
-            </p>
-            
-            <Link href="/coupon">
-              <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200">
-                Go to Coupon Management
-              </button>
-            </Link>
-            
-            <div className="mt-6 p-6 border border-gray-200 rounded-lg bg-gray-50">
-              <h3 className="text-lg font-medium mb-3">Quick Summary</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="p-4 bg-white rounded-lg shadow-sm">
-                  <p className="text-gray-500 text-sm">Active Coupons</p>
-                  <p className="text-2xl font-bold text-blue-600">24</p>
-                </div>
-                <div className="p-4 bg-white rounded-lg shadow-sm">
-                  <p className="text-gray-500 text-sm">Expiring Soon</p>
-                  <p className="text-2xl font-bold text-orange-600">7</p>
-                </div>
-                <div className="p-4 bg-white rounded-lg shadow-sm">
-                  <p className="text-gray-500 text-sm">Popular Coupon</p>
-                  <p className="text-lg font-medium text-gray-800">SPRING25</p>
-                </div>
+      
+    case 'coupons':
+      return (
+        <div className="w-full bg-white p-8 rounded-xl shadow-md">
+          <h2 className="text-2xl font-bold mb-6">Coupon Management</h2>
+          <p className="text-gray-600 mb-8">
+            You're being redirected to the Coupon Management System...
+          </p>
+          
+          <Link href="/coupon">
+            <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200">
+              Go to Coupon Management
+            </button>
+          </Link>
+          
+          <div className="mt-6 p-6 border border-gray-200 rounded-lg bg-gray-50">
+            <h3 className="text-lg font-medium mb-3">Quick Summary</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="p-4 bg-white rounded-lg shadow-sm">
+                <p className="text-gray-500 text-sm">Active Coupons</p>
+                <p className="text-2xl font-bold text-blue-600">24</p>
+              </div>
+              <div className="p-4 bg-white rounded-lg shadow-sm">
+                <p className="text-gray-500 text-sm">Expiring Soon</p>
+                <p className="text-2xl font-bold text-orange-600">7</p>
+              </div>
+              <div className="p-4 bg-white rounded-lg shadow-sm">
+                <p className="text-gray-500 text-sm">Popular Coupon</p>
+                <p className="text-lg font-medium text-gray-800">SPRING25</p>
               </div>
             </div>
           </div>
-        );
-        
-      default:
-        return null;
+        </div>
+      );
+      
+    default:
+      return null;
     }
   };
+
 
   return (
     <div className="min-h-screen bg-gray-100">
