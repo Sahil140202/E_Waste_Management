@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import EWasteItem from '@/models/EWasteItem';
 
@@ -18,47 +18,45 @@ interface Rating {
   createdAt: Date;
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    // Connect to database
     await connectDB();
-    
-    // Parse the request body
-    const { itemId, userId, rating, comment }: RatingRequest = await req.json();
-    
+
+    const { itemId, userId, rating, comment }: RatingRequest = await request.json();
+
     // Validate required fields
     if (!itemId || !userId || rating === undefined) {
-      return Response.json({ error: 'Missing required fields' }, { status: 400 });
+      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
-    
+
     // Validate rating value
     if (rating < 1 || rating > 5) {
-      return Response.json({ error: 'Rating must be between 1 and 5' }, { status: 400 });
+      return NextResponse.json({ error: 'Rating must be between 1 and 5' }, { status: 400 });
     }
-    
+
     // Find the item
     const item = await EWasteItem.findById(itemId);
     if (!item) {
-      return Response.json({ error: 'Item not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Item not found' }, { status: 404 });
     }
-    
+
     // Initialize ratings array if it doesn't exist
     if (!item.ratings) {
       item.ratings = [];
     }
-    
+
     // Check if user already rated this item
     const existingRatingIndex = item.ratings.findIndex((r: Rating) => 
       r.userId.toString() === userId.toString()
     );
-    
+
     const newRatingEntry: Rating = {
       userId,
       rating,
       comment,
       createdAt: new Date()
     };
-    
+
     if (existingRatingIndex >= 0) {
       // Update existing rating
       item.ratings[existingRatingIndex] = newRatingEntry;
@@ -66,22 +64,22 @@ export async function POST(req: NextRequest) {
       // Add new rating
       item.ratings.push(newRatingEntry);
     }
-    
+
     // Calculate new average rating
     const totalRating = item.ratings.reduce((sum: number, r: Rating) => sum + r.rating, 0);
     item.averageRating = totalRating / item.ratings.length;
     item.totalRatings = item.ratings.length;
-    
+
     await item.save();
-    
-    return Response.json({ 
+
+    return NextResponse.json({ 
       success: true, 
       averageRating: item.averageRating, 
       totalRatings: item.totalRatings 
     });
   } catch (error) {
     console.error('Rating error:', error);
-    return Response.json({ 
+    return NextResponse.json({ 
       error: error instanceof Error ? error.message : 'An unknown error occurred' 
     }, { 
       status: 500 
@@ -90,33 +88,31 @@ export async function POST(req: NextRequest) {
 }
 
 // GET method to retrieve ratings for an item
-export async function GET(req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
-    // Connect to database
     await connectDB();
-    
-    // Get itemId from URL parameters
-    const { searchParams } = new URL(req.url);
+
+    const { searchParams } = new URL(request.url);
     const itemId = searchParams.get('itemId');
-    
+
     if (!itemId) {
-      return Response.json({ error: 'Item ID is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Item ID is required' }, { status: 400 });
     }
-    
+
     // Find the item
     const item = await EWasteItem.findById(itemId);
     if (!item) {
-      return Response.json({ error: 'Item not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Item not found' }, { status: 404 });
     }
-    
-    return Response.json({
+
+    return NextResponse.json({
       averageRating: item.averageRating || 0,
       totalRatings: item.totalRatings || 0,
       ratings: item.ratings || []
     });
   } catch (error) {
     console.error('Get ratings error:', error);
-    return Response.json({ 
+    return NextResponse.json({ 
       error: error instanceof Error ? error.message : 'An unknown error occurred' 
     }, { 
       status: 500 
