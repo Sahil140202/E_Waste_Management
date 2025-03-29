@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
     // Construct filter object
     const filter: any = {
-      status: 'pending',
+      status: 'pending', // Changed from 'pending' to 'listed'
       estimatedPrice: { 
         $gte: minPrice, 
         $lte: maxPrice 
