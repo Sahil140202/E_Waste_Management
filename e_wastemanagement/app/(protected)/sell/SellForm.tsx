@@ -5,7 +5,7 @@ import {
   useCreateSellItemMutation, 
   useUpdateSellItemMutation,
   EWasteItem 
-} from './../_api_query/sellApi';
+} from '../../_api_query/sellApi';
 import { 
   Smartphone, 
   Laptop, 

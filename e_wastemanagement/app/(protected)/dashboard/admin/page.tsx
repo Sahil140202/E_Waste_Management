@@ -25,7 +25,7 @@ import {
   useCreateCouponMutation, 
   useUpdateCouponMutation, 
   useDeleteCouponMutation 
-} from '../../_api_query/couponApi';
+} from '../../../_api_query/couponApi';
 
 // Interfaces
 interface User {

@@ -14,7 +14,9 @@ import {
   Globe,
   ShieldCheck,
   FileText,
-  Award
+  Award,
+  IndianRupee,
+  
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { 
@@ -28,6 +30,8 @@ import {
   BarChart,
   Bar
 } from 'recharts';
+import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
 
 // Expanded Mock Data
 const stats = {
@@ -94,6 +98,7 @@ const environmentalImpactData = [
 
 const Dashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
+  const router = useRouter();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
@@ -164,9 +169,9 @@ const Dashboard: React.FC = () => {
                 color: "bg-blue-100 text-blue-600"
               },
               { 
-                icon: DollarSign, 
+                icon: IndianRupee, 
                 title: "Total Earnings", 
-                value: `$${stats.totalEarnings.toFixed(2)}`,
+                value: `₹${stats.totalEarnings.toFixed(2)}`,
                 color: "bg-green-100 text-green-600"
               },
               { 
@@ -210,7 +215,7 @@ const Dashboard: React.FC = () => {
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold flex items-center">
                   <TrendingUp className="mr-2 text-green-500" />
-                  Earnings Trend
+                  Earnings Trend (₹)
                 </h2>
                 <div className="flex items-center space-x-2 text-sm text-gray-500">
                   <Zap className="w-4 h-4" />
@@ -271,7 +276,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div className="flex items-center space-x-2">
                       <span className="text-sm font-semibold text-gray-700">
-                        ${pickup.estimatedValue.toFixed(2)}
+                        ₹{pickup.estimatedValue.toFixed(2)}
                       </span>
                       <span 
                         className={`px-2 py-1 rounded-full text-xs font-bold 
@@ -316,7 +321,7 @@ const Dashboard: React.FC = () => {
                 </div>
                 <div className="flex items-center space-x-4">
                   <span className="text-sm font-medium text-gray-700">
-                    ${pickup.estimatedValue.toFixed(2)}
+                    ₹{pickup.estimatedValue.toFixed(2)}
                   </span>
                   <span 
                     className={`px-3 py-1 rounded-full text-xs font-bold 

@@ -83,7 +83,7 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
               <p className="text-sm text-gray-700">Condition: {item.condition}</p>
             </div>
             <span className="text-xl font-bold text-green-600">
-              ${item.estimatedPrice.toFixed(2)}
+            ₹{item.estimatedPrice.toFixed(2)}
             </span>
           </div>
 
@@ -140,7 +140,7 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
               className="w-20 p-2 border border-gray-200 rounded-lg text-center text-gray-800"
             />
             <span className="font-bold">
-              Total: ${(item.estimatedPrice * formData.quantity).toFixed(2)}
+              Total: ₹{(item.estimatedPrice * formData.quantity).toFixed(2)}
             </span>
           </div>
 

@@ -233,7 +233,7 @@ export default function BuyPage() {
                         <div className="flex items-center">
                           <Tag size={16} className="text-green-500 mr-2" />
                           <span className="text-xl font-bold text-green-600">
-                            ${item.estimatedPrice.toFixed(2)}
+                          ₹{item.estimatedPrice.toFixed(2)}
                           </span>
                         </div>
                         <button 

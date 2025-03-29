@@ -7,7 +7,7 @@ import {
   useCreateCouponMutation,
   useUpdateCouponMutation,
   Coupon 
-} from './../_api_query/couponApi';
+} from '../../_api_query/couponApi';
 import { 
   Trash2, 
   Edit, 

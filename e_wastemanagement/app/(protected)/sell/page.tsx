@@ -5,7 +5,7 @@ import {
   useGetUserSellItemsQuery, 
   useDeleteSellItemMutation,
   EWasteItem 
-} from './../_api_query/sellApi';
+} from '../../_api_query/sellApi';
 import SellForm from './SellForm';
 import { 
   Trash2, 
