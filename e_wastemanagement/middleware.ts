@@ -3,14 +3,17 @@ import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 export async function middleware(request: NextRequest) {
+  
   // Define route configurations with their required roles
   const routeRoles = {
     "/dashboard/admin": ["admin"],
-    "/dashboard/user": ["user"],
+    "/dashboard": ["user", "admin"],
     "/coupon": ["admin"],
-    "/estimate": ["admin,user"],
+    "/estimate": ["admin","user"],
     "/profile": ["user", "admin"],
     "/sell": ["user", "admin"],
+    "/buy": ["user", "admin"],
+    
   };
 
   const currentPath = request.nextUrl.pathname;

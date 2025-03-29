@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     response.cookies.set({
       name: 'accessToken',
       value: token,
-      httpOnly: true,
+      // httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
