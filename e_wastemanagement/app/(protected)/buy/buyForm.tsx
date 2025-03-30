@@ -1,15 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, ShoppingCart, CreditCard } from 'lucide-react';
+import { X, ShoppingCart, CreditCard, Tag } from 'lucide-react';
 import { EWasteItem } from './page';
 import { loadStripe } from '@stripe/stripe-js';
-import {
-  Elements,
-  CardElement,
-  useStripe,
-  useElements
-} from '@stripe/react-stripe-js';
+import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { useValidateCouponMutation } from '@/app/_api_query/couponApi'; // Adjust the import path as needed
 
 interface BuyFormProps {
   item: EWasteItem;
@@ -19,19 +15,34 @@ interface BuyFormProps {
 // Initialize Stripe
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
+interface CouponValidationResponse {
+  valid: boolean;
+  discount?: number;
+  discountType?: 'percentage' | 'fixed';
+  message?: string;
+}
+
 const CheckoutForm = ({ 
   formData, 
   item, 
-  onClose 
+  onClose,
+  couponDiscount
 }: { 
   formData: any; 
   item: EWasteItem; 
   onClose: () => void;
+  couponDiscount: number;
 }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Calculate final amount after coupon discount
+  const calculateFinalAmount = () => {
+    const subtotal = item.estimatedPrice * formData.quantity;
+    return subtotal - couponDiscount;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +56,9 @@ const CheckoutForm = ({
     setErrorMessage('');
 
     try {
+      // Calculate final amount
+      const finalAmount = calculateFinalAmount();
+      
       // Create a payment intent on the server
       const response = await fetch('/api/payment/create-intent', {
         method: 'POST',
@@ -52,14 +66,16 @@ const CheckoutForm = ({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          amount: item.estimatedPrice * formData.quantity * 100, // Convert to cents
+          amount: finalAmount * 100, // Convert to cents
           currency: 'inr',
           metadata: {
             itemId: item._id,
             itemName: `${item.brand} ${item.model}`,
             quantity: formData.quantity,
             customerName: formData.name,
-            customerEmail: formData.email
+            customerEmail: formData.email,
+            couponCode: formData.couponCode || 'none',
+            discountApplied: couponDiscount
           }
         }),
       });
@@ -110,7 +126,9 @@ const CheckoutForm = ({
             paymentIntentId: paymentIntent.id,
             itemId: item._id,
             quantity: formData.quantity,
-            totalPrice: item.estimatedPrice * formData.quantity,
+            totalPrice: finalAmount,
+            discountApplied: couponDiscount,
+            couponCode: formData.couponCode || null,
             customerInfo: {
               name: formData.name,
               email: formData.email,
@@ -132,7 +150,7 @@ const CheckoutForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4 max-h-[60vh] overflow-y-auto">
       <div className="p-3 border border-gray-200 rounded-lg bg-white">
         <CardElement 
           options={{
@@ -162,16 +180,11 @@ const CheckoutForm = ({
         className="w-full bg-purple-600 text-white p-3 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 disabled:bg-purple-300"
       >
         {isProcessing ? (
-          <>
-            <div className="w-5 h-5 border-t-2 border-b-2 border-white rounded-full animate-spin mr-2"></div>
-            <span>Processing...</span>
-          </>
+          <div className="w-5 h-5 border-t-2 border-b-2 border-white rounded-full animate-spin mr-2"></div>
         ) : (
-          <>
-            <CreditCard size={20} />
-            <span>Pay ₹{(item.estimatedPrice * formData.quantity).toFixed(2)}</span>
-          </>
+          <CreditCard size={20} />
         )}
+        <span>Pay ₹{calculateFinalAmount().toFixed(2)}</span>
       </button>
     </form>
   );
@@ -183,9 +196,24 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
     email: '',
     phone: '',
     address: '',
-    quantity: 1
+    quantity: 1,
+    couponCode: ''
   });
   const [step, setStep] = useState<'details' | 'payment'>('details');
+  const [couponStatus, setCouponStatus] = useState<{
+    isValid: boolean;
+    message: string;
+    isChecking: boolean;
+    discount: number;
+    discountType?: 'percentage' | 'fixed';
+  }>({
+    isValid: false,
+    message: '',
+    isChecking: false,
+    discount: 0
+  });
+
+  const [validateCoupon] = useValidateCouponMutation();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -193,6 +221,72 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
       ...prev,
       [name]: value
     }));
+    
+    // Clear coupon validation when coupon code changes
+    if (name === 'couponCode') {
+      setCouponStatus({
+        isValid: false,
+        message: '',
+        isChecking: false,
+        discount: 0
+      });
+    }
+  };
+
+  const validateCouponHandler = async () => {
+    if (!formData.couponCode.trim()) {
+      setCouponStatus({
+        isValid: false,
+        message: 'Please enter a coupon code',
+        isChecking: false,
+        discount: 0
+      });
+      return;
+    }
+
+    setCouponStatus(prev => ({ ...prev, isChecking: true, message: '' }));
+
+    try {
+      const response = await validateCoupon({ code: formData.couponCode, amount: item.estimatedPrice * formData.quantity });
+
+      if ('data' in response && response.data) {
+        const data = response.data;
+        if (data.valid) {
+          const discountAmount = data.discountType === 'percentage'
+            ? (item.estimatedPrice * formData.quantity * data.discount!) / 100
+            : data.discount!;
+          
+          setCouponStatus({
+            isValid: true,
+            message: 'Coupon applied successfully!',
+            isChecking: false,
+            discount: discountAmount,
+            discountType: data.discountType
+          });
+        } else {
+          setCouponStatus({
+            isValid: false,
+            message: data.message || 'Invalid coupon code',
+            isChecking: false,
+            discount: 0
+          });
+        }
+      } else {
+        setCouponStatus({
+          isValid: false,
+          message: 'Error validating coupon',
+          isChecking: false,
+          discount: 0
+        });
+      }
+    } catch (error) {
+      setCouponStatus({
+        isValid: false,
+        message: 'Error validating coupon',
+        isChecking: false,
+        discount: 0
+      });
+    }
   };
 
   const handleDetailsSubmit = (e: React.FormEvent) => {
@@ -204,9 +298,25 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
     setStep('payment');
   };
 
+  // Calculate total after discount
+  const calculateTotal = () => {
+    const subtotal = item.estimatedPrice * formData.quantity;
+    return subtotal - couponStatus.discount;
+  };
+
+  // Format discount text based on type
+  const getDiscountText = () => {
+    if (!couponStatus.isValid) return '';
+    
+    if (couponStatus.discountType === 'percentage') {
+      return `(${couponStatus.discount / (item.estimatedPrice * formData.quantity) * 100}% off)`;
+    }
+    return `(₹${couponStatus.discount.toFixed(2)} off)`;
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative max-h-[80vh] overflow-y-auto">
         {/* Close Button */}
         <button 
           onClick={onClose} 
@@ -298,6 +408,55 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
                 </span>
               </div>
 
+              {/* Coupon Field */}
+              <div className="space-y-2">
+                <div className="flex space-x-2">
+                  <input
+                    type="text"
+                    name="couponCode"
+                    placeholder="Enter coupon code"
+                    value={formData.couponCode}
+                    onChange={handleInputChange}
+                    className="flex-1 p-3 border border-gray-200 rounded-lg text-gray-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={validateCouponHandler}
+                    disabled={couponStatus.isChecking}
+                    className="px-4 py-2 bg-gray-100 text-gray-800 border border-gray-200 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center space-x-1"
+                  >
+                    {couponStatus.isChecking ? (
+                      <div className="w-4 h-4 border-t-2 border-b-2 border-gray-600 rounded-full animate-spin"></div>
+                    ) : (
+                      <Tag size={16} />
+                    )}
+                    <span>Apply</span>
+                  </button>
+                </div>
+                
+                {couponStatus.message && (
+                  <div className={`text-sm ${couponStatus.isValid ? 'text-green-600' : 'text-red-500'}`}>
+                    {couponStatus.message}
+                  </div>
+                )}
+
+                {couponStatus.isValid && (
+                  <div className="bg-green-50 border border-green-100 rounded-lg p-3 text-sm text-green-800">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center space-x-2">
+                        <Tag size={16} />
+                        <span>Discount {getDiscountText()}</span>
+                      </div>
+                      <span>- ₹{couponStatus.discount.toFixed(2)}</span>
+                    </div>
+                    <div className="border-t border-green-100 mt-2 pt-2 flex justify-between font-medium">
+                      <span>Final Price:</span>
+                      <span>₹{calculateTotal().toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Continue Button */}
               <button
                 type="submit"
@@ -316,16 +475,29 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
                   <p className="text-sm text-gray-600">{item.brand} {item.model} x {formData.quantity}</p>
                   <p className="text-sm font-medium">₹{(item.estimatedPrice * formData.quantity).toFixed(2)}</p>
                 </div>
+                
+                {couponStatus.isValid && (
+                  <div className="flex justify-between mb-1">
+                    <p className="text-sm text-green-600">Coupon Discount {getDiscountText()}</p>
+                    <p className="text-sm font-medium text-green-600">- ₹{couponStatus.discount.toFixed(2)}</p>
+                  </div>
+                )}
+                
                 <div className="border-t border-gray-200 my-2"></div>
                 <div className="flex justify-between font-medium">
                   <p>Total</p>
-                  <p>₹{(item.estimatedPrice * formData.quantity).toFixed(2)}</p>
+                  <p>₹{calculateTotal().toFixed(2)}</p>
                 </div>
               </div>
               
               {/* Stripe Elements */}
               <Elements stripe={stripePromise}>
-                <CheckoutForm formData={formData} item={item} onClose={onClose} />
+                <CheckoutForm 
+                  formData={formData} 
+                  item={item} 
+                  onClose={onClose} 
+                  couponDiscount={couponStatus.discount}
+                />
               </Elements>
               
               {/* Back Button */}

@@ -24,6 +24,13 @@ interface CouponsResponse {
   coupons: Coupon[];
 }
 
+interface CouponValidationResponse {
+  valid: boolean;
+  discount?: number;
+  discountType?: 'percentage' | 'fixed';
+  message?: string;
+}
+
 export const couponApi = createApi({
   reducerPath: 'couponApi',
   baseQuery: fetchBaseQuery({
@@ -65,6 +72,13 @@ export const couponApi = createApi({
         body: { id }
       }),
       invalidatesTags: ['Coupons']
+    }),
+    validateCoupon: builder.mutation<CouponValidationResponse, { code: string; amount: number }>({
+      query: ({ code, amount }) => ({
+        url: '/validate',
+        method: 'POST',
+        body: { code, amount }
+      })
     })
   })
 });
@@ -73,5 +87,6 @@ export const {
   useGetCouponsQuery,
   useCreateCouponMutation,
   useUpdateCouponMutation,
-  useDeleteCouponMutation
+  useDeleteCouponMutation,
+  useValidateCouponMutation
 } = couponApi;

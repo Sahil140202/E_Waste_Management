@@ -144,7 +144,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
       }}
     >
       <div 
-        className="relative w-full max-w-md mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden animate-slide-up"
+        className="relative w-full max-w-sm mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden animate-slide-up"
         onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside the form
       >
         <button 
@@ -155,35 +155,34 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
           <X className="w-6 h-6" />
         </button>
 
-        <div className="p-8">
+        <div className="p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-3xl font-bold text-gray-800 flex items-center">
+            <h2 className="text-2xl font-bold text-gray-800 flex items-center">
               {initialData?._id ? 'Edit' : 'Add'} E-Waste Item
               <Recycle className="ml-3 text-green-600" />
             </h2>
           </div>
           
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Device Type Selection */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Device Type
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 {deviceTypes.map(({ type, icon: Icon, label, description }) => (
                   <button
                     type="button"
                     key={type}
                     onClick={() => setDeviceType(type as any)}
-                    className={`p-3 rounded-lg flex flex-col items-center justify-center text-center transition duration-300 ${
+                    className={`p-2 rounded-lg flex flex-col items-center justify-center text-center transition duration-300 ${
                       deviceType === type 
                         ? 'bg-green-500 text-white' 
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
-                    <Icon className="w-8 h-8 mb-2" />
+                    <Icon className="w-6 h-6 mb-1" />
                     <span className="text-xs font-semibold">{label}</span>
-                    <span className="text-[10px] text-opacity-70 hidden md:block">{description}</span>
                   </button>
                 ))}
               </div>
@@ -200,7 +199,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
                     type="button"
                     key={conditionType}
                     onClick={() => setCondition(conditionType as any)}
-                    className={`p-3 rounded-lg capitalize transition duration-300 ${
+                    className={`p-2 rounded-lg capitalize transition duration-300 ${
                       condition === conditionType 
                         ? 'bg-green-500 text-white' 
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -225,7 +224,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
                   value={formData.brand}
                   onChange={handleFormChange}
                   required
-                  className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   placeholder="Enter brand"
                 />
               </div>
@@ -240,7 +239,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
                   value={formData.model}
                   onChange={handleFormChange}
                   required
-                  className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   placeholder="Enter model"
                 />
               </div>
@@ -258,7 +257,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
                 value={formData.weight}
                 onChange={handleFormChange}
                 required
-                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="Enter device weight"
               />
             </div>
@@ -275,7 +274,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
                 multiple
                 accept="image/*"
                 onChange={handleImageUpload}
-                className="w-full p-3 border rounded-lg file:mr-4 file:rounded-full file:border-0 file:bg-green-50 file:px-4 file:py-2 file:text-green-700 hover:file:bg-green-100"
+                className="w-full p-2 border rounded-lg file:mr-4 file:rounded-full file:border-0 file:bg-green-50 file:px-2 file:py-1 file:text-green-700 hover:file:bg-green-100"
               />
               {formData.images.length > 0 && (
                 <div className="mt-4 grid grid-cols-4 gap-2">
@@ -284,7 +283,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
                       <img 
                         src={image} 
                         alt={`Upload preview ${index + 1}`} 
-                        className="w-full h-20 object-cover rounded-lg" 
+                        className="w-full h-16 object-cover rounded-lg" 
                       />
                       <button
                         type="button"
@@ -303,7 +302,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
             <button
               type="submit"
               disabled={isCreating || isUpdating}
-              className="w-full bg-green-500 text-white py-3 rounded-lg hover:bg-green-600 transition duration-300 ease-in-out transform hover:scale-105 disabled:opacity-50"
+              className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition duration-300 ease-in-out transform hover:scale-105 disabled:opacity-50"
             >
               {isCreating || isUpdating ? (
                 <div className="flex items-center justify-center">
@@ -318,7 +317,7 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
             {/* Price Display */}
             {price && (
               <div className="mt-4 text-center bg-green-50 p-3 rounded-lg">
-                <p className="text-xl font-bold text-green-600 flex items-center justify-center">
+                <p className="text-lg font-bold text-green-600 flex items-center justify-center">
                   <IndianRupee className="mr-2" /> Estimated Price: {price}
                 </p>
               </div>

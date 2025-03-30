@@ -14,6 +14,12 @@ interface CouponData {
   createdBy: string; 
 }
 
+interface CouponValidationRequest {
+  code: string;
+  amount: number;
+}
+
+// Create a new coupon
 export async function POST(request: Request) {
   try {
     await connectDB();
@@ -212,6 +218,85 @@ export async function DELETE(request: Request) {
     console.error('Coupon deletion error:', error);
     return NextResponse.json(
       { success: false, message: 'Internal Server Error' },
+      { status: 500 }
+    );
+  }
+}
+
+// Validate a coupon
+export async function validateCoupon(request: Request) {
+  try {
+    await connectDB();
+
+    const body: CouponValidationRequest = await request.json();
+    const { code, amount } = body;
+
+    // Find the coupon by code
+    const coupon = await Coupon.findOne({ code });
+
+    if (!coupon) {
+      return NextResponse.json(
+        { valid: false, message: 'Invalid coupon code' },
+        { status: 400 }
+      );
+    }
+
+    // Check if the coupon is active
+    if (coupon.status !== 'active') {
+      return NextResponse.json(
+        { valid: false, message: 'Coupon is not active' },
+        { status: 400 }
+      );
+    }
+
+    // Check if the coupon has expired
+    if (new Date() > coupon.expirationDate) {
+      return NextResponse.json(
+        { valid: false, message: 'Coupon has expired' },
+        { status: 400 }
+      );
+    }
+
+    // Check if the coupon has reached its usage limit
+    if (coupon.currentUsageCount >= coupon.usageLimit) {
+      return NextResponse.json(
+        { valid: false, message: 'Coupon usage limit reached' },
+        { status: 400 }
+      );
+    }
+
+    // Check if the purchase amount meets the minimum requirement
+    if (amount < coupon.minPurchaseAmount) {
+      return NextResponse.json(
+        { valid: false, message: 'Minimum purchase amount not met' },
+        { status: 400 }
+      );
+    }
+
+    // Calculate the discount
+    let discount = 0;
+    if (coupon.discountType === 'percentage') {
+      discount = (amount * coupon.discountValue) / 100;
+      if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
+        discount = coupon.maxDiscountAmount;
+      }
+    } else if (coupon.discountType === 'fixed') {
+      discount = coupon.discountValue;
+    }
+
+    return NextResponse.json(
+      {
+        valid: true,
+        discount: discount,
+        discountType: coupon.discountType,
+        message: 'Coupon applied successfully!'
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Coupon validation error:', error);
+    return NextResponse.json(
+      { valid: false, message: 'Internal Server Error' },
       { status: 500 }
     );
   }
