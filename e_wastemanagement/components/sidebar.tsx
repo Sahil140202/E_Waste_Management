@@ -113,8 +113,8 @@ const Sidebar: React.FC = () => {
   });
 
   // Debug logs
-  console.log('Current user role:', userRole);
-  console.log('Filtered nav items:', filteredNavItems.map(item => item.name));
+  // console.log('Current user role:', userRole);
+  // console.log('Filtered nav items:', filteredNavItems.map(item => item.name));
 
   return (
     <>

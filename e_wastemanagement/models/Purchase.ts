@@ -45,13 +45,21 @@ const PurchaseSchema = new Schema({
     },
     method: {
       type: String,
-      default: 'razorpay'
+      default: 'stripe'
     }
   },
   status: {
     type: String,
     enum: ['PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'],
     default: 'PENDING'
+  },
+  deliveryAddress: {
+    type: String,
+    required: true
+  },
+  googleMapsLink: {
+    type: String,
+    required: true
   },
   createdAt: {
     type: Date,

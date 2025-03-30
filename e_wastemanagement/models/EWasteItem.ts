@@ -33,13 +33,15 @@ const EWasteItemSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
-  images: [{
-    type: String
-  }],
+  images: [String],
   status: {
     type: String,
     enum: ['pending', 'listed', 'sold', 'removed'],
     default: 'pending'
+  },
+  purchaseId: { // Add this field to reference the Purchase model
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Purchase'
   },
   createdAt: {
     type: Date,
@@ -58,6 +60,5 @@ const EWasteItemSchema = new mongoose.Schema({
   averageRating: { type: Number, default: 0 },
   totalRatings: { type: Number, default: 0 }
 });
-
 
 export default mongoose.models.EWasteItem || mongoose.model('EWasteItem', EWasteItemSchema);

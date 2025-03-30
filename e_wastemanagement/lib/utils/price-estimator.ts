@@ -1,9 +1,9 @@
 // lib/utils/price-estimator.ts
 export function estimateEWastePrice(deviceType: string, condition: string): number {
     const baseValues = {
-      Smartphone: 120,
-      Laptop: 250,
-      Tablet: 150,
+      Smartphone: 20000,
+      Laptop: 25000,
+      Tablet: 8000,
     };
     
     const conditionMultipliers = {
@@ -12,7 +12,7 @@ export function estimateEWastePrice(deviceType: string, condition: string): numb
       "Broken": 0.3,
     };
     
-    const baseValue = baseValues[deviceType as keyof typeof baseValues] || 120;
+    const baseValue = baseValues[deviceType as keyof typeof baseValues] || 12000;
     const multiplier = conditionMultipliers[condition as keyof typeof conditionMultipliers] || 0.7;
     const calculatedPrice = Math.floor(baseValue * multiplier);
     

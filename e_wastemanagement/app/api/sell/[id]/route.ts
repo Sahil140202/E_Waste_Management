@@ -1,3 +1,4 @@
+///api/sell/[id]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import EWasteItem from '@/models/EWasteItem';
 import { connectDB } from '@/lib/db';

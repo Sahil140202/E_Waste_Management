@@ -1,3 +1,4 @@
+// _api_query/sellApi.ts
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import Cookies from 'js-cookie';
 
@@ -14,23 +15,44 @@ export interface EWasteItem {
   status: 'pending' | 'listed' | 'sold' | 'removed';
   createdAt?: Date;
   updatedAt?: Date;
+  purchaseId?: string;
+  purchaseDetails?: {
+    deliveryAddress: string;
+    googleMapsLink: string;
+  };
 }
-
 
 export const sellApi = createApi({
   reducerPath: 'sellApi',
   baseQuery: fetchBaseQuery({
     baseUrl: '/api/sell',
     prepareHeaders: (headers) => {
-      // The browser will automatically include the cookie, no need to set it here
       return headers;
     },
-    credentials: 'include' // Ensure credentials are included in requests
+    credentials: 'include'
   }),
   tagTypes: ['SellItems'],
   endpoints: (builder) => ({
     getUserSellItems: builder.query<EWasteItem[], void>({
       query: () => '/',
+      transformResponse: (response: any) => {
+        // Populate purchase details for each item
+        return Promise.all(response.map(async (item: any) => {
+          if (item.purchaseId) {
+            // Fetch purchase details from the backend using the dynamic route
+            const purchaseResponse = await fetch(`/api/purchase/${item.purchaseId}`);
+            const purchaseDetails = await purchaseResponse.json();
+            return {
+              ...item,
+              purchaseDetails: {
+                deliveryAddress: purchaseDetails.deliveryAddress,
+                googleMapsLink: purchaseDetails.googleMapsLink
+              }
+            };
+          }
+          return item;
+        }));
+      },
       providesTags: ['SellItems']
     }),
     createSellItem: builder.mutation<EWasteItem, Partial<EWasteItem>>({

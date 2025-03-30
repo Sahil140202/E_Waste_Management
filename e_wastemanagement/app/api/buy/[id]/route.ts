@@ -1,4 +1,4 @@
-// app/api/buy/route.ts
+// app/api/buy/[id]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import EWasteItem from '@/models/EWasteItem';
