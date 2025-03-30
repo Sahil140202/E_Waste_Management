@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import User from '@/models/User';
 import { SignJWT } from 'jose';
+import bcrypt from 'bcryptjs';
 
 export async function POST(request: Request) {
   try {
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       );
     }
     
-    // Make sure JWT_SECRET is set
+    // Ensure JWT_SECRET is set
     const secret = process.env.JWT_SECRET;
     if (!secret) {
       console.error("JWT_SECRET is not defined in environment variables");
@@ -29,14 +30,17 @@ export async function POST(request: Request) {
       );
     }
     
-    // Create user
+    // Hash the password before storing it
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
+    // Create new user
     const user = await User.create({
       name,
       email,
-      password,
+      password: hashedPassword, // Store the hashed password
       role: role || 'user',
     });
-    
+
     // Generate JWT token using jose
     const token = await new SignJWT({ 
       id: user._id.toString(), 
@@ -47,8 +51,8 @@ export async function POST(request: Request) {
       .setIssuedAt()
       .setExpirationTime('30d')
       .sign(new TextEncoder().encode(secret));
-    
-    // Create the response
+
+    // Create response with token
     const response = NextResponse.json({
       success: true,
       user: {
@@ -58,17 +62,12 @@ export async function POST(request: Request) {
         role: user.role,
       },
     });
-    
-    // Set the cookie in the response
-    response.cookies.set({
-      name: 'accessToken',
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-      maxAge: 30 * 24 * 60 * 60 // 30 days in seconds
-    });
+
+    // Set the cookie manually
+    response.headers.set(
+      'Set-Cookie',
+      `accessToken=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${30 * 24 * 60 * 60}`
+    );
     
     return response;
   } catch (error) {

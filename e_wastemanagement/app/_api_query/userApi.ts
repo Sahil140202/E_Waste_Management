@@ -8,6 +8,8 @@ interface User {
   role: string;
   isDisabled: boolean;
   createdAt: string;
+  department?: string;
+  lastLogin?: string;
 }
 
 interface UserResponse {
@@ -45,15 +47,24 @@ export const userApi = createApi({
     },
     credentials: 'include'
   }),
-  tagTypes: ['User'],
+  tagTypes: ['User', 'CurrentUser'],
   endpoints: (builder) => ({
-    // Get all users (admin) or current user profile
+    // Get all users (admin only)
     getUsers: builder.query<UserResponse, void>({
       query: () => ({
         url: '/users',
         method: 'GET',
       }),
       providesTags: ['User'],
+    }),
+    
+    // Get current logged-in user
+    getCurrentUser: builder.query<UserResponse, void>({
+      query: () => ({
+        url: '/users/me', // The API returns current user when no ID is provided
+        method: 'GET',
+      }),
+      providesTags: ['CurrentUser'],
     }),
     
     // Get a specific user by ID
@@ -82,7 +93,10 @@ export const userApi = createApi({
         method: 'PUT',
         body: userData,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'User', id }],
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'User', id }, 
+        'CurrentUser'
+      ],
     }),
     
     // Delete a user (admin only)
@@ -99,15 +113,19 @@ export const userApi = createApi({
       query: (data) => ({
         url: '/users/disable',
         method: 'PATCH',
-        body: data, 
+        body: data,
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'User', id }],
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'User', id },
+        'CurrentUser'
+      ],
     }),
   }),
 });
 
 export const {
   useGetUsersQuery,
+  useGetCurrentUserQuery,
   useGetUserByIdQuery,
   useCreateUserMutation,
   useUpdateUserMutation,

@@ -10,8 +10,8 @@ interface User {
 
 interface AuthResponse {
   success: boolean;
-  token: string;
-  user: User;
+  token?: string;
+  user?: User;
   message?: string;
 }
 
@@ -24,6 +24,12 @@ interface RegisterRequest {
   name: string;
   email: string;
   password: string;
+}
+
+interface CheckEmailResponse {
+  success: boolean;
+  exists: boolean;
+  message?: string;
 }
 
 export const authApi = createApi({
@@ -46,6 +52,7 @@ export const authApi = createApi({
         body: credentials,
       }),
     }),
+    
     register: builder.mutation<AuthResponse, RegisterRequest>({
       query: (userData) => ({
         url: '/register',
@@ -53,7 +60,18 @@ export const authApi = createApi({
         body: userData,
       }),
     }),
+
+    checkEmail: builder.query<CheckEmailResponse, string>({
+      query: (email) => ({
+        url: `/check-email?email=${email}`,
+        method: 'GET',
+      }),
+    }),
   }),
 });
 
-export const { useLoginMutation, useRegisterMutation } = authApi;
+export const { 
+  useLoginMutation, 
+  useRegisterMutation, 
+  useCheckEmailQuery 
+} = authApi;
