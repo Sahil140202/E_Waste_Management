@@ -190,12 +190,15 @@ function CouponForm({
     maxUsageLimit: initialData?.usageLimit || 0,
     isActive: initialData?.status === 'active'
   });
+  const [error, setError] = useState('');
 
   const [createCoupon] = useCreateCouponMutation();
   const [updateCoupon] = useUpdateCouponMutation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(''); // Reset error on new submission
+    
     try {
       if (initialData?._id) {
         // Update existing coupon
@@ -208,6 +211,7 @@ function CouponForm({
             usageLimit: formData.maxUsageLimit
           }
         }).unwrap();
+        onClose();
       } else {
         // Create new coupon
         await createCoupon({
@@ -215,13 +219,19 @@ function CouponForm({
           status: formData.isActive ? 'active' : 'disabled',
           expirationDate: new Date(formData.expiryDate),
           usageLimit: formData.maxUsageLimit,
-          // createdBy: 'admin' // You might want to dynamically set this
         }).unwrap();
+        onClose();
       }
-      onClose();
-    } catch (error) {
+    } catch (error: any) {
+      // Handle error responses from the API
+      if (error.status === 409) {
+        setError('This coupon code already exists. Please use a different code.');
+      } else if (error.data?.message) {
+        setError(error.data.message);
+      } else {
+        setError('Failed to save coupon. Please try again.');
+      }
       console.error('Failed to save coupon', error);
-      alert('Failed to save coupon');
     }
   };
 
@@ -230,6 +240,13 @@ function CouponForm({
       <h2 className="text-2xl font-bold text-gray-800 mb-6">
         {initialData ? 'Edit Coupon' : 'Create New Coupon'}
       </h2>
+      
+      {/* Display error message if any */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      )}
       
       <div>
         <label htmlFor="code" className="block text-sm font-medium text-gray-700">

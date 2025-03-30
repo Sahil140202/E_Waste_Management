@@ -34,7 +34,7 @@ interface CouponValidationResponse {
 export const couponApi = createApi({
   reducerPath: 'couponApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: '/api/coupon', // Note the singular 'coupon'
+    baseUrl: '/api',
     prepareHeaders: (headers) => {
       return headers;
     },
@@ -43,7 +43,7 @@ export const couponApi = createApi({
   tagTypes: ['Coupons'],
   endpoints: (builder) => ({
     getCoupons: builder.query<Coupon[], void>({
-      query: () => '/',
+      query: () => '/coupon',
       transformResponse: (response: CouponsResponse) => {
         return response.success ? response.coupons : [];
       },
@@ -51,7 +51,7 @@ export const couponApi = createApi({
     }),
     createCoupon: builder.mutation<Coupon, Partial<Coupon>>({
       query: (newCoupon) => ({
-        url: '/',
+        url: '/coupon',
         method: 'POST',
         body: newCoupon
       }),
@@ -59,7 +59,7 @@ export const couponApi = createApi({
     }),
     updateCoupon: builder.mutation<Coupon, { id: string, updatedCoupon: Partial<Coupon> }>({
       query: ({ id, updatedCoupon }) => ({
-        url: '/',
+        url: '/coupon',
         method: 'PUT',
         body: { id, ...updatedCoupon }
       }),
@@ -67,7 +67,7 @@ export const couponApi = createApi({
     }),
     deleteCoupon: builder.mutation<void, string>({
       query: (id) => ({
-        url: '/',
+        url: '/coupon',
         method: 'DELETE',
         body: { id }
       }),
@@ -75,7 +75,7 @@ export const couponApi = createApi({
     }),
     validateCoupon: builder.mutation<CouponValidationResponse, { code: string; amount: number }>({
       query: ({ code, amount }) => ({
-        url: '/validate',
+        url: '/coupon/validate',
         method: 'POST',
         body: { code, amount }
       })

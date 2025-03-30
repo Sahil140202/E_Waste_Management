@@ -21,6 +21,15 @@ interface CouponValidationRequest {
 
 // Create a new coupon
 export async function POST(request: Request) {
+  // Check if this is a validation request
+  const url = new URL(request.url);
+  
+  // If the URL path includes /validate, handle it as validation
+  if (url.pathname.endsWith('/validate')) {
+    return handleValidation(request);
+  }
+  
+  // Regular coupon creation logic
   try {
     await connectDB();
 
@@ -223,8 +232,8 @@ export async function DELETE(request: Request) {
   }
 }
 
-// Validate a coupon
-export async function validateCoupon(request: Request) {
+// Helper function to handle coupon validation
+async function handleValidation(request: Request) {
   try {
     await connectDB();
 
