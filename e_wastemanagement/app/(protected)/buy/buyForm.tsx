@@ -1,3 +1,4 @@
+// BuyForm.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,6 +11,7 @@ import { useValidateCouponMutation } from '@/app/_api_query/couponApi'; // Adjus
 interface BuyFormProps {
   item: EWasteItem;
   onClose: () => void;
+  onCompletePurchase: (itemId: string, buyerDetails: any) => Promise<void>;
 }
 
 // Initialize Stripe
@@ -22,17 +24,21 @@ interface CouponValidationResponse {
   message?: string;
 }
 
-const CheckoutForm = ({ 
-  formData, 
-  item, 
-  onClose,
-  couponDiscount
-}: { 
-  formData: any; 
-  item: EWasteItem; 
+interface CheckoutFormProps {
+  formData: any;
+  item: EWasteItem;
   onClose: () => void;
   couponDiscount: number;
-}) => {
+  onCompletePurchase: (itemId: string, buyerDetails: any) => Promise<void>;
+}
+
+const CheckoutForm = ({
+  formData,
+  item,
+  onClose,
+  couponDiscount,
+  onCompletePurchase
+}: CheckoutFormProps) => {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -138,6 +144,18 @@ const CheckoutForm = ({
           }),
         });
 
+        // Call onCompletePurchase function
+        if (item._id) {
+          await onCompletePurchase(item._id, {
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          address: formData.address
+        });
+        alert('Payment successful! Your order has been placed.');
+        } else {
+          throw new Error('Item ID is undefined');
+        }
         alert('Payment successful! Your order has been placed.');
         onClose();
       }
@@ -190,7 +208,7 @@ const CheckoutForm = ({
   );
 };
 
-export default function BuyForm({ item, onClose }: BuyFormProps) {
+export default function BuyForm({ item, onClose, onCompletePurchase }: BuyFormProps) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -255,7 +273,7 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
           const discountAmount = data.discountType === 'percentage'
             ? (item.estimatedPrice * formData.quantity * data.discount!) / 100
             : data.discount!;
-          
+
           setCouponStatus({
             isValid: true,
             message: 'Coupon applied successfully!',
@@ -425,92 +443,95 @@ export default function BuyForm({ item, onClose }: BuyFormProps) {
                     disabled={couponStatus.isChecking}
                     className="px-4 py-2 bg-gray-100 text-gray-800 border border-gray-200 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center space-x-1"
                   >
-                    {couponStatus.isChecking ? (
-                      <div className="w-4 h-4 border-t-2 border-b-2 border-gray-600 rounded-full animate-spin"></div>
-                    ) : (
-                      <Tag size={16} />
-                    )}
-                    <span>Apply</span>
-                  </button>
-                </div>
-                
-                {couponStatus.message && (
-                  <div className={`text-sm ${couponStatus.isValid ? 'text-green-600' : 'text-red-500'}`}>
-                    {couponStatus.message}
+                      {couponStatus.isChecking ? (
+                        <div className="w-4 h-4 border-t-2 border-b-2 border-gray-600 rounded-full animate-spin"></div>
+                      ) : (
+                        <>
+                          <Tag size={16} />
+                          <span>Apply</span>
+                        </>
+                      )}
+                    </button>
                   </div>
-                )}
-
-                {couponStatus.isValid && (
-                  <div className="bg-green-50 border border-green-100 rounded-lg p-3 text-sm text-green-800">
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center space-x-2">
-                        <Tag size={16} />
-                        <span>Discount {getDiscountText()}</span>
+                  
+                  {couponStatus.message && (
+                    <div className={`text-sm ${couponStatus.isValid ? 'text-green-600' : 'text-red-500'}`}>
+                      {couponStatus.message}
+                    </div>
+                  )}
+      
+                  {couponStatus.isValid && (
+                    <div className="bg-green-50 border border-green-100 rounded-lg p-3 text-sm text-green-800">
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center space-x-2">
+                          <Tag size={16} />
+                          <span>Discount {getDiscountText()}</span>
+                        </div>
+                        <span>- ₹{couponStatus.discount.toFixed(2)}</span>
                       </div>
-                      <span>- ₹{couponStatus.discount.toFixed(2)}</span>
+                      <div className="border-t border-green-100 mt-2 pt-2 flex justify-between font-medium">
+                        <span>Final Price:</span>
+                        <span>₹{calculateTotal().toFixed(2)}</span>
+                      </div>
                     </div>
-                    <div className="border-t border-green-100 mt-2 pt-2 flex justify-between font-medium">
-                      <span>Final Price:</span>
-                      <span>₹{calculateTotal().toFixed(2)}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Continue Button */}
-              <button
-                type="submit"
-                className="w-full bg-purple-600 text-white p-3 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2"
-              >
-                <span>Continue to Payment</span>
-              </button>
-            </form>
-          ) : (
-            /* Step 2: Payment Form */
-            <div className="space-y-4">
-              {/* Order Summary */}
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-medium text-gray-800 mb-2">Order Summary</h3>
-                <div className="flex justify-between mb-1">
-                  <p className="text-sm text-gray-600">{item.brand} {item.model} x {formData.quantity}</p>
-                  <p className="text-sm font-medium">₹{(item.estimatedPrice * formData.quantity).toFixed(2)}</p>
+                  )}
                 </div>
-                
-                {couponStatus.isValid && (
+      
+                {/* Continue Button */}
+                <button
+                  type="submit"
+                  className="w-full bg-purple-600 text-white p-3 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2"
+                >
+                  <span>Continue to Payment</span>
+                </button>
+              </form>
+            ) : (
+              /* Step 2: Payment Form */
+              <div className="space-y-4">
+                {/* Order Summary */}
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h3 className="font-medium text-gray-800 mb-2">Order Summary</h3>
                   <div className="flex justify-between mb-1">
-                    <p className="text-sm text-green-600">Coupon Discount {getDiscountText()}</p>
-                    <p className="text-sm font-medium text-green-600">- ₹{couponStatus.discount.toFixed(2)}</p>
+                    <p className="text-sm text-gray-600">{item.brand} {item.model} x {formData.quantity}</p>
+                    <p className="text-sm font-medium">₹{(item.estimatedPrice * formData.quantity).toFixed(2)}</p>
                   </div>
-                )}
-                
-                <div className="border-t border-gray-200 my-2"></div>
-                <div className="flex justify-between font-medium">
-                  <p>Total</p>
-                  <p>₹{calculateTotal().toFixed(2)}</p>
+                  
+                  {couponStatus.isValid && (
+                    <div className="flex justify-between mb-1">
+                      <p className="text-sm text-green-600">Coupon Discount {getDiscountText()}</p>
+                      <p className="text-sm font-medium text-green-600">- ₹{couponStatus.discount.toFixed(2)}</p>
+                    </div>
+                  )}
+                  
+                  <div className="border-t border-gray-200 my-2"></div>
+                  <div className="flex justify-between font-medium">
+                    <p>Total</p>
+                    <p>₹{calculateTotal().toFixed(2)}</p>
+                  </div>
                 </div>
+                
+                {/* Stripe Elements */}
+                <Elements stripe={stripePromise}>
+                  <CheckoutForm 
+                    formData={formData} 
+                    item={item} 
+                    onClose={onClose} 
+                    couponDiscount={couponStatus.discount}
+                    onCompletePurchase={onCompletePurchase}
+                  />
+                </Elements>
+                
+                {/* Back Button */}
+                <button
+                  onClick={() => setStep('details')}
+                  className="w-full text-gray-600 p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors text-sm"
+                >
+                  Back to details
+                </button>
               </div>
-              
-              {/* Stripe Elements */}
-              <Elements stripe={stripePromise}>
-                <CheckoutForm 
-                  formData={formData} 
-                  item={item} 
-                  onClose={onClose} 
-                  couponDiscount={couponStatus.discount}
-                />
-              </Elements>
-              
-              {/* Back Button */}
-              <button
-                onClick={() => setStep('details')}
-                className="w-full text-gray-600 p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors text-sm"
-              >
-                Back to details
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
-    </div>
   );
 }
