@@ -387,7 +387,7 @@ const PurchaseHistoryPage = () => {
                     )}
                     <div className="flex justify-between">
                       <span>Price:</span>
-                      <span className="font-medium">${itemPrice.toFixed(2)}</span>
+                      <span className="font-medium">₹{itemPrice.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Quantity:</span>
@@ -395,7 +395,7 @@ const PurchaseHistoryPage = () => {
                     </div>
                     <div className="flex justify-between">
                       <span>Total:</span>
-                      <span className="font-semibold text-indigo-700">${purchase.totalPrice.toFixed(2)}</span>
+                      <span className="font-semibold text-indigo-700">₹{purchase.totalPrice.toFixed(2)}</span>
                     </div>
                     <div className="flex items-center gap-1 text-xs text-gray-500 pt-2">
                       <Calendar className="w-3 h-3" />
