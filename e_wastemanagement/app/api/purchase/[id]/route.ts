@@ -33,9 +33,15 @@ async function verifyToken(request: NextRequest) {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
+  // Extract params before any async operations to avoid the warning
+  const purchaseId = context.params.id;
+  
   try {
+    // Connect to DB first
+    await connectDB();
+    
     // Verify user is authenticated
     const userData = await verifyToken(request);
     if (!userData) {
@@ -45,27 +51,36 @@ export async function GET(
       );
     }
     
-    const userId = userData.id;
-    const purchaseId = params.id;
+    const userId: string = userData.id as string;
     
-    await connectDB();
-    
-    // Find purchase by ID and ensure it belongs to the current user
-    const purchase = await Purchase.findOne({
-      _id: purchaseId,
-      userId: userId
-    }).populate('itemId');
+    // Find purchase by ID and populate the item data
+    const purchase = await Purchase.findById(purchaseId).populate('itemId');
     
     if (!purchase) {
       return NextResponse.json(
-        { error: 'Purchase not found or unauthorized' },
+        { error: 'Purchase not found' },
         { status: 404 }
       );
     }
     
-    return NextResponse.json(purchase);
+    // Check if the user is authorized to access this purchase
+    // Either they are the buyer or the seller of the item
+    if (purchase.userId.toString() !== userId.toString() && 
+        (purchase.itemId?.sellerId && purchase.itemId.sellerId.toString() !== userId.toString())) {
+      return NextResponse.json(
+        { error: 'Not authorized to view this purchase' },
+        { status: 403 }
+      );
+    }
+    
+    // Format the delivery details to match what the frontend expects
+    return NextResponse.json({
+      deliveryAddress: purchase.deliveryAddress,
+      googleMapsLink: purchase.googleMapsLink || 
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(purchase.deliveryAddress)}`
+    });
   } catch (error) {
-    console.error(`Error fetching purchase ${params.id}:`, error);
+    console.error(`Error fetching purchase ${purchaseId}:`, error);
     return NextResponse.json(
       { error: 'Failed to fetch purchase', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

@@ -1,6 +1,4 @@
-// _api_query/sellApi.ts
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import Cookies from 'js-cookie';
 
 export interface EWasteItem {
   _id?: string;
@@ -16,73 +14,75 @@ export interface EWasteItem {
   createdAt?: Date;
   updatedAt?: Date;
   purchaseId?: string;
-  purchaseDetails?: {
-    deliveryAddress: string;
-    googleMapsLink: string;
-  };
+}
+
+export interface DeliveryDetails {
+  deliveryAddress: string;
+  googleMapsLink: string;
 }
 
 export const sellApi = createApi({
   reducerPath: 'sellApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: '/api/sell',
+    baseUrl: '/api',
+    credentials: 'include',
     prepareHeaders: (headers) => {
+      const token = localStorage.getItem('accessToken');
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
       return headers;
-    },
-    credentials: 'include'
+    }
   }),
-  tagTypes: ['SellItems'],
+  tagTypes: ['SellItems', 'DeliveryDetails'],
   endpoints: (builder) => ({
     getUserSellItems: builder.query<EWasteItem[], void>({
-      query: () => '/',
-      transformResponse: (response: any) => {
-        // Populate purchase details for each item
-        return Promise.all(response.map(async (item: any) => {
-          if (item.purchaseId) {
-            // Fetch purchase details from the backend using the dynamic route
-            const purchaseResponse = await fetch(`/api/purchase/${item.purchaseId}`);
-            const purchaseDetails = await purchaseResponse.json();
-            return {
-              ...item,
-              purchaseDetails: {
-                deliveryAddress: purchaseDetails.deliveryAddress,
-                googleMapsLink: purchaseDetails.googleMapsLink
-              }
-            };
-          }
-          return item;
-        }));
-      },
-      providesTags: ['SellItems']
+      query: () => '/sell',
+      providesTags: (result) => 
+        result
+          ? [
+              ...result.map(({ _id }) => ({ type: 'SellItems' as const, id: _id })),
+              { type: 'SellItems' as const, id: 'LIST' }
+            ]
+          : [{ type: 'SellItems' as const, id: 'LIST' }]
     }),
+    
+    getSoldItemDeliveryDetails: builder.query<DeliveryDetails, string>({
+      query: (purchaseId) => `/purchase/${purchaseId}`,
+      providesTags: (result, error, purchaseId) => [{ type: 'DeliveryDetails', id: purchaseId }]
+    }),
+    
     createSellItem: builder.mutation<EWasteItem, Partial<EWasteItem>>({
       query: (newItem) => ({
-        url: '/',
+        url: '/sell',
         method: 'POST',
         body: newItem
       }),
-      invalidatesTags: ['SellItems']
+      invalidatesTags: [{ type: 'SellItems', id: 'LIST' }]
     }),
+    
     updateSellItem: builder.mutation<EWasteItem, { id: string, updatedItem: Partial<EWasteItem> }>({
       query: ({ id, updatedItem }) => ({
-        url: `/${id}`,
+        url: `/sell/${id}`,
         method: 'PUT',
         body: updatedItem
       }),
-      invalidatesTags: ['SellItems']
+      invalidatesTags: (result, error, { id }) => [{ type: 'SellItems', id }]
     }),
+    
     deleteSellItem: builder.mutation<void, string>({
       query: (id) => ({
-        url: `/${id}`,
+        url: `/sell/${id}`,
         method: 'DELETE'
       }),
-      invalidatesTags: ['SellItems']
+      invalidatesTags: (result, error, id) => [{ type: 'SellItems', id }]
     })
   })
 });
 
 export const {
   useGetUserSellItemsQuery,
+  useGetSoldItemDeliveryDetailsQuery,
   useCreateSellItemMutation,
   useUpdateSellItemMutation,
   useDeleteSellItemMutation

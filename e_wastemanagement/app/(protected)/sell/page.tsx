@@ -1,9 +1,9 @@
-// app/sell/page.tsx
 'use client'
 import { useState } from 'react';
 import { 
   useGetUserSellItemsQuery, 
   useDeleteSellItemMutation,
+  useGetSoldItemDeliveryDetailsQuery,
   EWasteItem 
 } from '../../_api_query/sellApi';
 import SellForm from './SellForm';
@@ -14,7 +14,8 @@ import {
   Info,
   X,
   IndianRupee,
-  MapPin
+  MapPin,
+  Loader
 } from 'lucide-react';
 
 export default function SellPage() {
@@ -51,6 +52,56 @@ export default function SellPage() {
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[status as keyof typeof statusColors]}`}>
         {status}
       </span>
+    );
+  };
+
+  const DeliveryAddressSection = ({ purchaseId }: { purchaseId?: string }) => {
+    const { data: deliveryDetails, isLoading, error } = useGetSoldItemDeliveryDetailsQuery(
+      purchaseId || '',
+      { skip: !purchaseId }
+    );
+
+    if (isLoading) {
+      return (
+        <div className="mt-4 p-3 bg-blue-50 rounded-lg flex items-center justify-center">
+          <Loader className="text-blue-500 animate-spin mr-2" size={16} />
+          <span className="text-sm text-gray-600">Loading delivery details...</span>
+        </div>
+      );
+    }
+
+    if (error || !deliveryDetails) {
+      return (
+        <div className="mt-4 p-3 bg-red-50 rounded-lg">
+          <p className="text-sm text-red-600">Could not load delivery details</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+        <div className="flex items-center mb-2">
+          <MapPin className="text-blue-500 mr-2" size={16} />
+          <h4 className="text-sm font-bold text-blue-600">Delivery Address:</h4>
+        </div>
+        <p className="text-sm text-gray-600">{deliveryDetails.deliveryAddress}</p>
+        <a 
+          href={deliveryDetails.googleMapsLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center text-blue-500 hover:text-blue-700 text-sm"
+        >
+          View on Google Maps
+          <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            className="h-4 w-4 ml-1" 
+            viewBox="0 0 20 20" 
+            fill="currentColor"
+          >
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+          </svg>
+        </a>
+      </div>
     );
   };
 
@@ -138,30 +189,8 @@ export default function SellPage() {
                     {renderStatusBadge(item.status)}
                   </div>
 
-                  {item.status === 'sold' && item.purchaseDetails && (
-                    <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-                      <div className="flex items-center mb-2">
-                        <MapPin className="text-blue-500 mr-2" />
-                        <h4 className="text-sm font-bold text-blue-600">Delivery Address:</h4>
-                      </div>
-                      <p className="text-sm text-gray-600">{item.purchaseDetails.deliveryAddress}</p>
-                      <a 
-                        href={item.purchaseDetails.googleMapsLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center text-blue-500 hover:text-blue-700 text-sm"
-                      >
-                        View on Google Maps
-                        <svg 
-                          xmlns="http://www.w3.org/2000/svg" 
-                          className="h-4 w-4 ml-1" 
-                          viewBox="0 0 20 20" 
-                          fill="currentColor"
-                        >
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                        </svg>
-                      </a>
-                    </div>
+                  {item.status === 'sold' && item.purchaseId && (
+                    <DeliveryAddressSection purchaseId={item.purchaseId} />
                   )}
 
                   <div className="flex justify-between items-center mt-4">
