@@ -31,9 +31,10 @@ async function verifyToken(request: NextRequest) {
   }
 }
 
+// Updated route handler with proper types
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     // Verify user is authenticated
@@ -46,7 +47,7 @@ export async function GET(
     }
     
     const userId = userData.id;
-    const purchaseId = params.id;
+    const purchaseId = context.params.id;
     
     await connectDB();
     
@@ -65,7 +66,7 @@ export async function GET(
     
     return NextResponse.json(purchase);
   } catch (error) {
-    console.error(`Error fetching purchase ${params.id}:`, error);
+    console.error(`Error fetching purchase ${context.params.id}:`, error);
     return NextResponse.json(
       { error: 'Failed to fetch purchase', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

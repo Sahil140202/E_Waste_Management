@@ -1,3 +1,4 @@
+// api/sell/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import EWasteItem from '@/models/EWasteItem';
@@ -63,8 +64,13 @@ export async function POST(request: NextRequest) {
     // Parse the incoming JSON data
     const data = await request.json();
 
-    // Estimate price using your estimation function
-    const estimatedPrice = estimateEWastePrice(data.deviceType, data.condition);
+    // Estimate price using the enhanced estimation function
+    const estimatedPrice = estimateEWastePrice(
+      data.deviceType,
+      data.condition,
+      data.brand,
+      data.model
+    );
 
     // Create new e-waste item
     const newItem = new EWasteItem({
@@ -88,4 +94,3 @@ export async function POST(request: NextRequest) {
     }, { status: 400 });
   }
 }
-
