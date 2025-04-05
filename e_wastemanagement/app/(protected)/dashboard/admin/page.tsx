@@ -916,7 +916,7 @@ export default function AdminDashboard() {
                                                         </thead>
                                                         <tbody className="bg-white divide-y divide-gray-200">
                                                           {coupons.map(coupon => (
-                                                            <tr key={coupon.id} className="hover:bg-gray-50">
+                                                            <tr key={coupon._id} className="hover:bg-gray-50">
                                                               <td className="px-6 py-4 whitespace-nowrap">
                                                                 <div className="flex items-center">
                                                                   <div className="bg-gray-100 p-2 rounded mr-3">

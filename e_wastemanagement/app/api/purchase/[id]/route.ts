@@ -4,6 +4,9 @@ import Purchase from '@/models/Purchase';
 import '@/models/EWasteItem'; // Import for populate reference
 import { jwtVerify } from 'jose';
 
+// Force dynamic route handling
+export const dynamic = 'force-dynamic';
+
 // Helper function to verify the JWT token
 async function verifyToken(request: NextRequest) {
   const token = request.cookies.get('accessToken')?.value;
@@ -31,13 +34,8 @@ async function verifyToken(request: NextRequest) {
   }
 }
 
-export async function GET(
-  request: NextRequest,
-  context: { params: { id: string } }
-) {
-  // Extract params before any async operations to avoid the warning
-  const purchaseId = context.params.id;
-  
+// Updated route handler without context param
+export async function GET(request: NextRequest) {
   try {
     // Connect to DB first
     await connectDB();
@@ -51,7 +49,20 @@ export async function GET(
       );
     }
     
-    const userId: string = userData.id as string;
+    const userId = typeof userData.id === 'string' ? userData.id : null;
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Invalid user ID' },
+        { status: 400 }
+      );
+    }
+    
+    // Extract ID from URL path instead of using context
+    const pathSegments = new URL(request.url).pathname.split('/');
+    const purchaseId = pathSegments[pathSegments.length - 1];
+    
+    await connectDB();
     
     // Find purchase by ID and populate the item data
     const purchase = await Purchase.findById(purchaseId).populate('itemId');
@@ -80,7 +91,7 @@ export async function GET(
         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(purchase.deliveryAddress)}`
     });
   } catch (error) {
-    console.error(`Error fetching purchase ${purchaseId}:`, error);
+    console.error(`Error fetching purchase:`, error);
     return NextResponse.json(
       { error: 'Failed to fetch purchase', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
