@@ -74,7 +74,7 @@ async function handleRequest(request: NextRequest, method: string) {
           {
             ...putData,
             estimatedPrice: putData.deviceType 
-              ? estimateEWastePrice(putData.deviceType, putData.condition)
+              ? estimateEWastePrice(putData.deviceType, putData.condition, putData.brand, putData.model)
               : undefined,
             updatedAt: new Date()
           },

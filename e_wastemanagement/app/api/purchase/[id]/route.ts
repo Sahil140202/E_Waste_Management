@@ -4,6 +4,9 @@ import Purchase from '@/models/Purchase';
 import '@/models/EWasteItem'; // Import for populate reference
 import { jwtVerify } from 'jose';
 
+// Force dynamic route handling
+export const dynamic = 'force-dynamic';
+
 // Helper function to verify the JWT token
 async function verifyToken(request: NextRequest) {
   const token = request.cookies.get('accessToken')?.value;
@@ -31,11 +34,8 @@ async function verifyToken(request: NextRequest) {
   }
 }
 
-// Updated route handler with proper types
-export async function GET(
-  request: NextRequest,
-  context: { params: { id: string } }
-) {
+// Updated route handler without context param
+export async function GET(request: NextRequest) {
   try {
     // Verify user is authenticated
     const userData = await verifyToken(request);
@@ -47,7 +47,10 @@ export async function GET(
     }
     
     const userId = userData.id;
-    const purchaseId = context.params.id;
+    
+    // Extract ID from URL path instead of using context
+    const pathSegments = new URL(request.url).pathname.split('/');
+    const purchaseId = pathSegments[pathSegments.length - 1];
     
     await connectDB();
     
@@ -66,7 +69,7 @@ export async function GET(
     
     return NextResponse.json(purchase);
   } catch (error) {
-    console.error(`Error fetching purchase ${context.params.id}:`, error);
+    console.error(`Error fetching purchase:`, error);
     return NextResponse.json(
       { error: 'Failed to fetch purchase', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
