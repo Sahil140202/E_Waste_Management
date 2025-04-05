@@ -61,3 +61,32 @@ export async function GET(request: NextRequest) {
     }, { status: 500 });
   }
 }
+
+export async function PUT(request: NextRequest) {
+  await connectDB();
+
+  try {
+    // Extract the ID from the URL path
+    const pathSegments = new URL(request.url).pathname.split('/');
+    const id = pathSegments[pathSegments.length - 1];
+
+    if (!id) {
+      return NextResponse.json({ error: 'Item ID is required' }, { status: 400 });
+    }
+
+    const updateData = await request.json();
+    const updatedItem = await EWasteItem.findByIdAndUpdate(id, updateData, { new: true });
+
+    if (!updatedItem) {
+      return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+    }
+
+    return NextResponse.json(updatedItem, { status: 200 });
+  } catch (error) {
+    console.error('Error updating e-waste item:', error);
+    return NextResponse.json({ 
+      error: 'Failed to update e-waste item',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 });
+  }
+}

@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 export interface EWasteItem {
+  sellerName: any;
   _id?: string;
   deviceType: string;
   condition: string;
@@ -71,7 +72,7 @@ export const buyApi = createApi({
     }),
 
     // Reserve or buy an item
-    updateBuyItem: builder.mutation<EWasteItem, { id: string, updates: Partial<EWasteItem> }>({
+    updateBuyItem: builder.mutation<EWasteItem, { id: string, updates: Partial<EWasteItem & { purchaseDetails?: { deliveryAddress: string; googleMapsLink: string; purchaseDate: string; contactNumber: string } }> }>({
       query: ({ id, updates }) => ({
         url: `/${id}`,
         method: 'PUT',
