@@ -37,6 +37,9 @@ async function verifyToken(request: NextRequest) {
 // Updated route handler without context param
 export async function GET(request: NextRequest) {
   try {
+    // Connect to DB first
+    await connectDB();
+    
     // Verify user is authenticated
     const userData = await verifyToken(request);
     if (!userData) {
@@ -46,7 +49,14 @@ export async function GET(request: NextRequest) {
       );
     }
     
-    const userId = userData.id;
+    const userId = typeof userData.id === 'string' ? userData.id : null;
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Invalid user ID' },
+        { status: 400 }
+      );
+    }
     
     // Extract ID from URL path instead of using context
     const pathSegments = new URL(request.url).pathname.split('/');
@@ -54,20 +64,32 @@ export async function GET(request: NextRequest) {
     
     await connectDB();
     
-    // Find purchase by ID and ensure it belongs to the current user
-    const purchase = await Purchase.findOne({
-      _id: purchaseId,
-      userId: userId
-    }).populate('itemId');
+    // Find purchase by ID and populate the item data
+    const purchase = await Purchase.findById(purchaseId).populate('itemId');
     
     if (!purchase) {
       return NextResponse.json(
-        { error: 'Purchase not found or unauthorized' },
+        { error: 'Purchase not found' },
         { status: 404 }
       );
     }
     
-    return NextResponse.json(purchase);
+    // Check if the user is authorized to access this purchase
+    // Either they are the buyer or the seller of the item
+    if (purchase.userId.toString() !== userId.toString() && 
+        (purchase.itemId?.sellerId && purchase.itemId.sellerId.toString() !== userId.toString())) {
+      return NextResponse.json(
+        { error: 'Not authorized to view this purchase' },
+        { status: 403 }
+      );
+    }
+    
+    // Format the delivery details to match what the frontend expects
+    return NextResponse.json({
+      deliveryAddress: purchase.deliveryAddress,
+      googleMapsLink: purchase.googleMapsLink || 
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(purchase.deliveryAddress)}`
+    });
   } catch (error) {
     console.error(`Error fetching purchase:`, error);
     return NextResponse.json(
