@@ -15,7 +15,9 @@ import {
   X,
   IndianRupee,
   MapPin,
-  Loader
+  Loader,
+  CheckCircle2,
+  AlertTriangle
 } from 'lucide-react';
 
 export default function SellPage() {
@@ -23,14 +25,39 @@ export default function SellPage() {
   const [deleteSellItem] = useDeleteSellItemMutation();
   const [selectedItem, setSelectedItem] = useState<EWasteItem | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  
+  // Add notification state to SellPage
+  const [notification, setNotification] = useState<{
+    visible: boolean;
+    type: 'success' | 'error';
+    message: string;
+  }>({
+    visible: false,
+    type: 'success', 
+    message: ''
+  });
+
+  const showNotification = (type: 'success' | 'error', message: string) => {
+    setNotification({
+      visible: true,
+      type,
+      message
+    });
+    
+    // Auto-hide the notification after 4 seconds
+    setTimeout(() => {
+      setNotification(prev => ({ ...prev, visible: false }));
+    }, 4000);
+  };
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this item?')) {
       try {
         await deleteSellItem(id).unwrap();
+        showNotification('success', 'Item deleted successfully!');
       } catch (err) {
         console.error('Failed to delete item', err);
-        alert('Failed to delete item');
+        showNotification('error', 'Failed to delete item');
       }
     }
   };
@@ -38,6 +65,11 @@ export default function SellPage() {
   const handleEdit = (item: EWasteItem) => {
     setSelectedItem(item);
     setIsFormOpen(true);
+  };
+
+  const handleFormClose = () => {
+    setIsFormOpen(false);
+    setSelectedItem(null);
   };
 
   const renderStatusBadge = (status: string) => {
@@ -108,6 +140,34 @@ export default function SellPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
+        {/* Global Notification */}
+        {notification.visible && (
+          <div 
+            className={`fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] flex items-center ${
+              notification.type === 'success' ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'
+            } border-l-4 p-4 shadow-lg rounded-lg animate-fade-in-down min-w-[300px] max-w-md`}
+          >
+            {notification.type === 'success' ? (
+              <CheckCircle2 className="text-green-600 mr-3 flex-shrink-0 h-6 w-6" />
+            ) : (
+              <AlertTriangle className="text-red-600 mr-3 flex-shrink-0 h-6 w-6" />
+            )}
+            <div className="flex-1">
+              <p className={`text-sm font-medium ${
+                notification.type === 'success' ? 'text-green-800' : 'text-red-800'
+              }`}>
+                {notification.message}
+              </p>
+            </div>
+            <button
+              onClick={() => setNotification(prev => ({ ...prev, visible: false }))}
+              className="ml-4 flex-shrink-0 text-gray-400 hover:text-gray-500"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        )}
+
         <div className="flex justify-between items-center mb-10">
           <h1 className="text-4xl font-extrabold text-gray-900 flex items-center">
             <IndianRupee className="mr-4 text-green-600 w-10 h-10" />
@@ -126,22 +186,13 @@ export default function SellPage() {
 
         {/* Sell Form Modal */}
         {isFormOpen && (
-          <div className="fixed inset-0 bg-green-50/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-            <div className="relative w-full max-w-md">
-              <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
-                <button 
-                  onClick={() => setIsFormOpen(false)}
-                  className="absolute top-4 right-4 z-60 text-gray-500 hover:text-gray-800 bg-white/80 rounded-full p-2 shadow-md"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-                <SellForm 
-                  initialData={selectedItem} 
-                  onClose={() => setIsFormOpen(false)} 
-                />
-              </div>
-            </div>
-          </div>
+          <SellForm 
+            initialData={selectedItem} 
+            onClose={() => {
+              setIsFormOpen(false);
+              setSelectedItem(null);
+            }}
+          />
         )}
 
         {/* Items List */}

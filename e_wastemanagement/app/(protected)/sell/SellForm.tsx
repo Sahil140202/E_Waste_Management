@@ -16,7 +16,9 @@ import {
   Recycle,
   X,
   Cable,
-  IndianRupee // Replacing DollarSign with IndianRupee
+  IndianRupee,
+  CheckCircle2,
+  AlertTriangle
 } from "lucide-react";
 
 interface SellFormProps {
@@ -37,6 +39,17 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
     images: initialData?.images || []
   });
   const [price, setPrice] = useState<string | null>(initialData?.estimatedPrice ? `₹${initialData.estimatedPrice.toFixed(2)}` : null);
+
+  // Add notification state
+  const [notification, setNotification] = useState<{
+    visible: boolean;
+    type: 'success' | 'error';
+    message: string;
+  }>({
+    visible: false,
+    type: 'success', 
+    message: ''
+  });
 
   // Enhanced device type configuration
   const deviceTypes = [
@@ -103,6 +116,19 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
     }));
   };
 
+  const showNotification = (type: 'success' | 'error', message: string) => {
+    setNotification({
+      visible: true,
+      type,
+      message
+    });
+    
+    // Auto-hide the notification after 4 seconds
+    setTimeout(() => {
+      setNotification(prev => ({ ...prev, visible: false }));
+    }, 4000);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -122,16 +148,21 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
           id: initialData._id, 
           updatedItem: submitData 
         }).unwrap();
+        showNotification('success', `Your ${formData.brand} ${formData.model} has been updated successfully!`);
       } else {
         result = await createSellItem(submitData).unwrap();
+        showNotification('success', `Your ${formData.brand} ${formData.model} has been added for sale!`);
       }
 
       setPrice(`₹${result.estimatedPrice.toFixed(2)}`);
       
-      if (onClose) onClose();
+      // Don't close the form immediately so the user can see the notification
+      setTimeout(() => {
+        if (onClose) onClose();
+      }, 2000);
     } catch (err) {
       console.error('Failed to submit item', err);
-      alert('Failed to submit item. Please try again.');
+      showNotification('error', 'Failed to submit item. Please try again.');
     }
   };
 
@@ -143,6 +174,34 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
+      {/* Notification */}
+      {notification.visible && (
+        <div 
+          className={`fixed top-6 left-1/2 transform -translate-x-1/2 z-[60] flex items-center ${
+            notification.type === 'success' ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'
+          } border-l-4 p-4 shadow-lg rounded-lg animate-fade-in-down min-w-[300px] max-w-md`}
+        >
+          {notification.type === 'success' ? (
+            <CheckCircle2 className="text-green-600 mr-3 flex-shrink-0 h-6 w-6" />
+          ) : (
+            <AlertTriangle className="text-red-600 mr-3 flex-shrink-0 h-6 w-6" />
+          )}
+          <div className="flex-1">
+            <p className={`text-sm font-medium ${
+              notification.type === 'success' ? 'text-green-800' : 'text-red-800'
+            }`}>
+              {notification.message}
+            </p>
+          </div>
+          <button
+            onClick={() => setNotification(prev => ({ ...prev, visible: false }))}
+            className="ml-4 flex-shrink-0 text-gray-400 hover:text-gray-500"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      )}
+
       <div 
         className="relative w-full max-w-sm mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden animate-slide-up"
         onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside the form

@@ -5,7 +5,6 @@ import {
   Smartphone, 
   Laptop, 
   Tablet, 
-  DollarSign, 
   Loader,
   Sparkles,
   Recycle,
@@ -61,7 +60,7 @@ export default function EstimatePage() {
       const variance = calculatedPrice * 0.1;
       const finalPrice = calculatedPrice + Math.floor(Math.random() * variance * 2 - variance);
       
-      setPrice("$" + finalPrice);
+      setPrice("₹" + finalPrice);
       setIsLoading(false);
     }, 1500);
   };
@@ -201,7 +200,7 @@ export default function EstimatePage() {
                 </span>
               ) : (
                 <span className="flex items-center justify-center">
-                  <DollarSign className="mr-2 h-5 w-5" />
+                  <span className="mr-2 h-5 w-5 flex items-center justify-center font-bold">₹</span>
                   Estimate Price
                 </span>
               )}
