@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Leaf, Recycle, LogIn, UserPlus } from "lucide-react";
+import { Leaf, Recycle, LogIn, UserPlus, Moon, Sun } from "lucide-react";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -10,6 +10,21 @@ export default function AuthPage() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [darkMode, setDarkMode] = useState(false);
+
+  // Initialize dark mode from localStorage if available
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme) {
+      setDarkMode(savedTheme === "dark");
+    }
+  }, []);
+
+  // Toggle dark mode function
+  const toggleDarkMode = () => {
+    setDarkMode(prevMode => !prevMode);
+    localStorage.setItem("theme", !darkMode ? "dark" : "light");
+  };
 
   // Handle Input Change
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -31,8 +46,6 @@ export default function AuthPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(bodyData),
         credentials: "include",  // ✅ Ensures cookies are sent & stored properly
-      
-      
       });
   
       const data = await response.json();
@@ -43,8 +56,6 @@ export default function AuthPage() {
         return;
       }
   
-      // No need to set cookies manually here, the API response handles it
-      
       // Can still store in localStorage for non-sensitive operations if needed
       if (data.token) {
         localStorage.setItem("token", data.token);
@@ -57,36 +68,150 @@ export default function AuthPage() {
       setLoading(false);
     }
   };
-  
-  
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-blue-50 flex items-center justify-center p-4">
+    <div style={{ 
+      minHeight: "100vh",
+      background: darkMode 
+        ? "linear-gradient(to bottom right, #111827, #1f2937, #0f172a)" 
+        : "linear-gradient(to bottom right, #f0fdf4, #e6fffa, #ebf8ff)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "1rem",
+      transition: "background 0.3s ease"
+    }}>
       {/* Nature-inspired decorative elements */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-green-200 rounded-bl-full opacity-20"></div>
-      <div className="absolute bottom-0 left-0 w-48 h-48 bg-teal-200 rounded-tr-full opacity-20"></div>
+      <div style={{
+        position: "absolute",
+        top: 0,
+        right: 0,
+        width: "16rem",
+        height: "16rem",
+        background: darkMode ? "#065f46" : "#bbf7d0",
+        borderBottomLeftRadius: "100%",
+        opacity: 0.2
+      }}></div>
       
-      <div className="relative w-full max-w-md">
+      <div style={{
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        width: "12rem",
+        height: "12rem",
+        background: darkMode ? "#0d766c" : "#99f6e4",
+        borderTopRightRadius: "100%",
+        opacity: 0.2
+      }}></div>
+      
+      {/* Dark mode toggle */}
+      <button 
+        onClick={toggleDarkMode}
+        style={{
+          position: "absolute",
+          top: "1rem",
+          right: "1rem",
+          background: darkMode ? "#1f2937" : "#ffffff",
+          padding: "0.5rem",
+          borderRadius: "50%",
+          boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+          border: "none",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center"
+        }}
+        aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+      >
+        {darkMode ? (
+          <Sun size={20} color="#fbbf24" />
+        ) : (
+          <Moon size={20} color="#4b5563" />
+        )}
+      </button>
+      
+      <div style={{ position: "relative", width: "100%", maxWidth: "28rem" }}>
         {/* Floating recycling icons */}
-        <div className="absolute -top-8 -left-8 text-green-300 opacity-30">
+        <div style={{
+          position: "absolute",
+          top: "-2rem",
+          left: "-2rem",
+          color: darkMode ? "#065f46" : "#86efac",
+          opacity: 0.3
+        }}>
           <Recycle size={64} />
         </div>
-        <div className="absolute -bottom-8 -right-8 text-teal-300 opacity-30">
+        
+        <div style={{
+          position: "absolute",
+          bottom: "-2rem",
+          right: "-2rem",
+          color: darkMode ? "#0d766c" : "#5eead4",
+          opacity: 0.3
+        }}>
           <Leaf size={64} />
         </div>
 
-        <div className="bg-white/90 backdrop-blur-lg rounded-2xl shadow-xl p-8 border border-green-100 relative overflow-hidden">
+        <div style={{
+          background: darkMode ? "rgba(31, 41, 55, 0.9)" : "rgba(255, 255, 255, 0.9)",
+          backdropFilter: "blur(10px)",
+          borderRadius: "1rem",
+          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
+          padding: "2rem",
+          border: darkMode ? "1px solid #374151" : "1px solid #d1fae5",
+          position: "relative",
+          overflow: "hidden",
+          transition: "background 0.3s ease, border 0.3s ease"
+        }}>
           {/* Subtle wave pattern background */}
-          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-green-50 to-transparent opacity-50 z-0"></div>
+          <div style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            background: darkMode 
+              ? "linear-gradient(to bottom, rgba(6, 95, 70, 0.05), transparent)" 
+              : "linear-gradient(to bottom, rgba(240, 253, 244, 0.5), transparent)",
+            opacity: 0.5,
+            zIndex: 0
+          }}></div>
           
-          <div className="text-center mb-8 relative z-10">
-            <div className="h-16 w-16 bg-gradient-to-r from-green-500 to-teal-500 rounded-full flex items-center justify-center mx-auto shadow-md">
-              <Recycle className="text-white" size={32} />
+          <div style={{
+            textAlign: "center",
+            marginBottom: "2rem",
+            position: "relative",
+            zIndex: 10
+          }}>
+            <div style={{
+              height: "4rem",
+              width: "4rem",
+              background: darkMode 
+                ? "linear-gradient(to right, #059669, #0d9488)" 
+                : "linear-gradient(to right, #10b981, #14b8a6)",
+              borderRadius: "50%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto",
+              boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
+            }}>
+              <Recycle color="#ffffff" size={32} />
             </div>
-            <h2 className="text-3xl font-bold text-gray-800 mt-4">
+            <h2 style={{
+              fontSize: "1.875rem",
+              fontWeight: "bold",
+              color: darkMode ? "#f9fafb" : "#1f2937",
+              marginTop: "1rem"
+            }}>
               {isLogin ? "Welcome to EcoWaste" : "Join EcoWaste Today"}
             </h2>
-            <p className="text-gray-600 mt-2 max-w-xs mx-auto">
+            <p style={{
+              color: darkMode ? "#d1d5db" : "#4b5563",
+              marginTop: "0.5rem",
+              maxWidth: "20rem",
+              margin: "0.5rem auto 0"
+            }}>
               {isLogin 
                 ? "Sign in to manage your e-waste recycling efforts" 
                 : "Create an account to start your sustainable e-waste journey"}
@@ -94,17 +219,43 @@ export default function AuthPage() {
           </div>
 
           {error && (
-            <div className="bg-red-50 text-red-600 p-4 rounded-lg text-sm border border-red-100 mb-6 relative z-10">
-              <p className="font-medium">Error</p>
+            <div style={{
+              background: darkMode ? "rgba(127, 29, 29, 0.2)" : "#fee2e2",
+              color: darkMode ? "#fca5a5" : "#dc2626",
+              padding: "1rem",
+              borderRadius: "0.5rem",
+              fontSize: "0.875rem",
+              border: darkMode ? "1px solid #7f1d1d" : "1px solid #fecaca",
+              marginBottom: "1.5rem",
+              position: "relative",
+              zIndex: 10
+            }}>
+              <p style={{ fontWeight: "500" }}>Error</p>
               <p>{error}</p>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+          <form onSubmit={handleSubmit} style={{ 
+            position: "relative", 
+            zIndex: 10,
+            display: "flex",
+            flexDirection: "column",
+            gap: "1.25rem"
+          }}>
             {!isLogin && (
-              <div className="space-y-2">
-                <label htmlFor="name" className="text-sm font-medium text-gray-700 block">Full Name</label>
-                <div className="relative">
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <label 
+                  htmlFor="name" 
+                  style={{ 
+                    fontSize: "0.875rem", 
+                    fontWeight: "500", 
+                    color: darkMode ? "#d1d5db" : "#374151",
+                    display: "block"
+                  }}
+                >
+                  Full Name
+                </label>
+                <div style={{ position: "relative" }}>
                   <input
                     id="name"
                     type="text"
@@ -112,16 +263,38 @@ export default function AuthPage() {
                     placeholder="John Doe"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full pl-4 pr-10 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition"
+                    style={{
+                      width: "100%",
+                      paddingLeft: "1rem",
+                      paddingRight: "2.5rem",
+                      paddingTop: "0.75rem",
+                      paddingBottom: "0.75rem",
+                      borderRadius: "0.5rem",
+                      border: darkMode ? "1px solid #374151" : "1px solid #d1d5db",
+                      backgroundColor: darkMode ? "#374151" : "#ffffff",
+                      color: darkMode ? "#f9fafb" : "#1f2937",
+                      outline: "none",
+                      transition: "border 0.2s, box-shadow 0.2s"
+                    }}
                     required
                   />
                 </div>
               </div>
             )}
             
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium text-gray-700 block">Email Address</label>
-              <div className="relative">
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <label 
+                htmlFor="email" 
+                style={{ 
+                  fontSize: "0.875rem", 
+                  fontWeight: "500", 
+                  color: darkMode ? "#d1d5db" : "#374151",
+                  display: "block"
+                }}
+              >
+                Email Address
+              </label>
+              <div style={{ position: "relative" }}>
                 <input
                   id="email"
                   type="email"
@@ -129,15 +302,37 @@ export default function AuthPage() {
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full pl-4 pr-10 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition"
+                  style={{
+                    width: "100%",
+                    paddingLeft: "1rem",
+                    paddingRight: "2.5rem",
+                    paddingTop: "0.75rem",
+                    paddingBottom: "0.75rem",
+                    borderRadius: "0.5rem",
+                    border: darkMode ? "1px solid #374151" : "1px solid #d1d5db",
+                    backgroundColor: darkMode ? "#374151" : "#ffffff",
+                    color: darkMode ? "#f9fafb" : "#1f2937",
+                    outline: "none",
+                    transition: "border 0.2s, box-shadow 0.2s"
+                  }}
                   required
                 />
               </div>
             </div>
             
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium text-gray-700 block">Password</label>
-              <div className="relative">
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <label 
+                htmlFor="password" 
+                style={{ 
+                  fontSize: "0.875rem", 
+                  fontWeight: "500", 
+                  color: darkMode ? "#d1d5db" : "#374151",
+                  display: "block"
+                }}
+              >
+                Password
+              </label>
+              <div style={{ position: "relative" }}>
                 <input
                   id="password"
                   type="password"
@@ -145,7 +340,19 @@ export default function AuthPage() {
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full pl-4 pr-10 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition"
+                  style={{
+                    width: "100%",
+                    paddingLeft: "1rem",
+                    paddingRight: "2.5rem",
+                    paddingTop: "0.75rem",
+                    paddingBottom: "0.75rem",
+                    borderRadius: "0.5rem",
+                    border: darkMode ? "1px solid #374151" : "1px solid #d1d5db",
+                    backgroundColor: darkMode ? "#374151" : "#ffffff",
+                    color: darkMode ? "#f9fafb" : "#1f2937",
+                    outline: "none",
+                    transition: "border 0.2s, box-shadow 0.2s"
+                  }}
                   required
                 />
               </div>
@@ -154,7 +361,25 @@ export default function AuthPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-green-500 to-teal-500 text-white py-3 px-4 rounded-lg hover:from-green-600 hover:to-teal-600 transition-all duration-300 transform hover:scale-102 shadow-lg flex items-center justify-center gap-2 font-medium"
+              style={{
+                width: "100%",
+                background: darkMode 
+                  ? "linear-gradient(to right, #059669, #0d9488)" 
+                  : "linear-gradient(to right, #10b981, #14b8a6)",
+                color: "#ffffff",
+                padding: "0.75rem 1rem",
+                borderRadius: "0.5rem",
+                border: "none",
+                transition: "all 0.3s",
+                transform: "scale(1)",
+                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.5rem",
+                fontWeight: "500",
+                cursor: "pointer"
+              }}
             >
               {loading ? (
                 "Processing..."
@@ -172,18 +397,37 @@ export default function AuthPage() {
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-gray-100 text-center relative z-10">
-            <p className="text-gray-600">
+          <div style={{
+            marginTop: "2rem",
+            paddingTop: "1.5rem",
+            borderTop: darkMode ? "1px solid #374151" : "1px solid #f3f4f6",
+            textAlign: "center",
+            position: "relative",
+            zIndex: 10
+          }}>
+            <p style={{ color: darkMode ? "#d1d5db" : "#4b5563" }}>
               {isLogin ? "New to EcoWaste?" : "Already have an account?"}
               <button
-                className="text-green-600 ml-2 font-medium hover:text-green-700 transition-colors"
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  marginLeft: "0.5rem",
+                  color: darkMode ? "#34d399" : "#059669",
+                  fontWeight: "500",
+                  cursor: "pointer"
+                }}
                 onClick={() => setIsLogin(!isLogin)}
               >
                 {isLogin ? "Sign Up" : "Sign In"}
               </button>
             </p>
             
-            <p className="text-xs text-gray-500 mt-4">
+            <p style={{
+              fontSize: "0.75rem",
+              color: darkMode ? "#9ca3af" : "#6b7280",
+              marginTop: "1rem"
+            }}>
               Join the movement for responsible e-waste management
             </p>
           </div>
