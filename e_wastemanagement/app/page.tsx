@@ -17,7 +17,6 @@ export default function Home() {
           <nav className="hidden md:flex space-x-8">
             <Link href="#features" className="text-gray-600 hover:text-teal-600 font-medium transition-colors">Features</Link>
             <Link href="#how-it-works" className="text-gray-600 hover:text-teal-600 font-medium transition-colors">How It Works</Link>
-            <Link href="#pricing" className="text-gray-600 hover:text-teal-600 font-medium transition-colors">Pricing</Link>
             <Link href="#contact" className="text-gray-600 hover:text-teal-600 font-medium transition-colors">Contact</Link>
           </nav>
           
@@ -46,12 +45,10 @@ export default function Home() {
                 Connect with reliable pickup services, get fair prices for your electronic waste, and contribute to a cleaner planet—all in one platform.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
-                <Link href="/register" className="bg-orange-500 hover:bg-orange-600 text-white py-3 px-8 rounded-md font-semibold text-center transition-colors">
+                <Link href="/auth" className="bg-orange-500 hover:bg-orange-600 text-white py-3 px-8 rounded-md font-semibold text-center transition-colors">
                   Get Started
                 </Link>
-                <Link href="#how-it-works" className="bg-white border border-gray-300 text-gray-700 py-3 px-8 rounded-md font-semibold text-center hover:bg-gray-50 transition-colors">
-                  Learn More
-                </Link>
+                
               </div>
             </div>
             <div className="lg:w-1/2 relative">
@@ -73,7 +70,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Partners/Trust Badges */}
+      {/* Partners/Trust Badges
       <section className="py-10 bg-white">
         <div className="container mx-auto px-4">
           <p className="text-center text-gray-500 mb-8">Trusted by leading organizations</p>
@@ -83,7 +80,7 @@ export default function Home() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Features Section */}
       <section id="features" className="py-20 bg-gray-50">
@@ -207,7 +204,7 @@ export default function Home() {
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl font-bold text-white mb-6">Ready to Responsibly Manage Your E-Waste?</h2>
           <p className="text-white text-opacity-90 mb-10 max-w-2xl mx-auto">Join thousands of users who are making a positive impact on the environment while getting fair value for their electronic waste.</p>
-          <Link href="/register" className="bg-orange-500 hover:bg-orange-600 text-white py-3 px-8 rounded-md font-semibold inline-block transition-colors">
+          <Link href="/auth" className="bg-orange-500 hover:bg-orange-600 text-white py-3 px-8 rounded-md font-semibold inline-block transition-colors">
             Sign Up Now
           </Link>
         </div>

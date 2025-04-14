@@ -74,12 +74,12 @@ const Sidebar: React.FC = () => {
     { name: 'Sell', icon: TrendingUp, href: '/sell', roles: ['user', 'admin'] },
     { name: 'Admin', icon: Shield, href: '/dashboard/admin', roles: ['admin'] },
     { name: 'Manage Coupons', icon: Gift, href: '/coupon', roles: ['admin'] },
-    { name: 'Reports', icon: FileText, href: '/reports', roles: ['user', 'admin'] },
+    //{ name: 'Reports', icon: FileText, href: '/reports', roles: ['user', 'admin'] },
     { name: 'My Purchases', icon: FileText, href: '/purchase', roles: ['user', 'admin'] },
-    { name: 'Analytics', icon: BarChart2, href: '/analytics', roles: ['user', 'admin'] },
+    //{ name: 'Analytics', icon: BarChart2, href: '/analytics', roles: ['user', 'admin'] },
     { name: 'Profile', icon: User, href: '/profile', roles: ['user', 'admin'] },
-    { name: 'Settings', icon: Settings, href: '/settings', roles: ['user', 'admin'] },
-    { name: 'Help', icon: HelpCircle, href: '/help', roles: ['user', 'admin'] },
+    //{ name: 'Settings', icon: Settings, href: '/settings', roles: ['user', 'admin'] },
+    //{ name: 'Help', icon: HelpCircle, href: '/help', roles: ['user', 'admin'] },
   ];
 
   const handleLogout = async () => {
