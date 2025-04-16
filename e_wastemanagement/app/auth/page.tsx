@@ -57,10 +57,14 @@ export default function AuthPage() {
       }
   
       // Can still store in localStorage for non-sensitive operations if needed
-      if (data.token) {
-        localStorage.setItem("token", data.token);
-      }
+      // if (data.token) {
+      //   localStorage.setItem("token", data.token);
+      // }
   
+      if (data.user?.role) {
+        localStorage.setItem('userRole', data.user.role);
+      }
+
       // Navigate to dashboard
       router.replace("/dashboard");
     } catch (err) {

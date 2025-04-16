@@ -68,6 +68,11 @@ const Sidebar: React.FC = () => {
     setIsLoading(false);
   }, []);
 
+  useEffect(() => {
+    const role = localStorage.getItem('userRole');
+    setUserRole(role);
+  }, []);
+
   const navItems = [
     { name: 'Dashboard', icon: Home, href: '/dashboard', roles: ['user', 'admin'] },
     { name: 'Buy', icon: ShoppingCart, href: '/buy', roles: ['user', 'admin'] },
@@ -94,6 +99,7 @@ const Sidebar: React.FC = () => {
       Cookies.remove('accessToken');
       Cookies.remove('refreshToken');
       Cookies.remove('userId');
+      localStorage.removeItem('userRole');
   
       // Redirect to landing page
       router.push('/');
