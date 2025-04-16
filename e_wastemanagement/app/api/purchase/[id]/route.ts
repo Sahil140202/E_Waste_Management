@@ -1,59 +1,66 @@
+// app/api/purchase/[id]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import Purchase from '@/models/Purchase';
-import '@/models/EWasteItem'; // Import for populate reference
+import '@/models/EWasteItem';
 import { jwtVerify } from 'jose';
 
-// Helper function to verify the JWT token
-async function verifyToken(request: NextRequest) {
-  const token = request.cookies.get('accessToken')?.value;
-  
-  if (!token) {
-    return null;
-  }
-  
+// Force dynamic behavior
+export const dynamic = 'force-dynamic';
+
+// Remove the context parameter typing and extract the ID differently
+export async function GET(request: NextRequest) {
   try {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      console.error("JWT_SECRET is not defined in environment variables");
-      return null;
+    // Extract ID from URL path
+    const url = new URL(request.url);
+    const purchaseId = url.pathname.split('/').pop();
+    
+    if (!purchaseId) {
+      return NextResponse.json(
+        { error: 'Purchase ID is required' },
+        { status: 400 }
+      );
     }
     
-    const { payload } = await jwtVerify(
-      token,
-      new TextEncoder().encode(secret)
-    );
-    
-    return payload;
-  } catch (error) {
-    console.error('Token verification failed:', error);
-    return null;
-  }
-}
-
-export async function GET(
-  request: NextRequest,
-  context: { params: { id: string } }
-) {
-  // Extract params before any async operations to avoid the warning
-  const purchaseId = context.params.id;
-  
-  try {
-    // Connect to DB first
+    // Connect to DB
     await connectDB();
     
-    // Verify user is authenticated
-    const userData = await verifyToken(request);
-    if (!userData) {
+    // Verify authentication
+    const token = request.cookies.get('accessToken')?.value;
+    if (!token) {
       return NextResponse.json(
         { error: 'Authentication required' },
         { status: 401 }
       );
     }
     
-    const userId: string = userData.id as string;
+    // Verify token
+    let userData;
+    try {
+      const secret = process.env.JWT_SECRET;
+      if (!secret) {
+        return NextResponse.json(
+          { error: 'Server configuration error' },
+          { status: 500 }
+        );
+      }
+      
+      const { payload } = await jwtVerify(
+        token,
+        new TextEncoder().encode(secret)
+      );
+      
+      userData = payload;
+    } catch (error) {
+      return NextResponse.json(
+        { error: 'Invalid authentication token' },
+        { status: 401 }
+      );
+    }
     
-    // Find purchase by ID and populate the item data
+    const userId = userData.id as string;
+    
+    // Find purchase and check authorization
     const purchase = await Purchase.findById(purchaseId).populate('itemId');
     
     if (!purchase) {
@@ -63,8 +70,7 @@ export async function GET(
       );
     }
     
-    // Check if the user is authorized to access this purchase
-    // Either they are the buyer or the seller of the item
+    // Authorization check
     if (purchase.userId.toString() !== userId.toString() && 
         (purchase.itemId?.sellerId && purchase.itemId.sellerId.toString() !== userId.toString())) {
       return NextResponse.json(
@@ -73,14 +79,14 @@ export async function GET(
       );
     }
     
-    // Format the delivery details to match what the frontend expects
+    // Return formatted response
     return NextResponse.json({
       deliveryAddress: purchase.deliveryAddress,
       googleMapsLink: purchase.googleMapsLink || 
         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(purchase.deliveryAddress)}`
     });
   } catch (error) {
-    console.error(`Error fetching purchase ${purchaseId}:`, error);
+    console.error('Error fetching purchase:', error);
     return NextResponse.json(
       { error: 'Failed to fetch purchase', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
