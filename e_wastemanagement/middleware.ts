@@ -13,6 +13,7 @@ export async function middleware(request: NextRequest) {
     "/profile": ["user", "admin"],
     "/sell": ["user", "admin"],
     "/buy": ["user", "admin"],
+    "/api/auth/me": ["user", "admin"]
     
   };
 

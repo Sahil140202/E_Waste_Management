@@ -286,11 +286,14 @@ async function handleValidation(request: Request) {
     let discount = 0;
     if (coupon.discountType === 'percentage') {
       discount = (amount * coupon.discountValue) / 100;
+      console.log(`Percentage discount calculation: ${amount} * ${coupon.discountValue}% = ${discount}`);
       if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
         discount = coupon.maxDiscountAmount;
+        console.log(`Applied max discount: ${discount}`);
       }
     } else if (coupon.discountType === 'fixed') {
       discount = coupon.discountValue;
+      console.log(`Fixed discount: ${discount}`);
     }
 
     return NextResponse.json(

@@ -60,6 +60,9 @@ export const authApi = createApi({
         body: userData,
       }),
     }),
+    getCurrentUser: builder.query<{ success: boolean; user?: User }, void>({
+      query: () => '/me',
+    }),
 
     checkEmail: builder.query<CheckEmailResponse, string>({
       query: (email) => ({
@@ -73,5 +76,6 @@ export const authApi = createApi({
 export const { 
   useLoginMutation, 
   useRegisterMutation, 
-  useCheckEmailQuery 
+  useCheckEmailQuery,
+  useGetCurrentUserQuery  
 } = authApi;

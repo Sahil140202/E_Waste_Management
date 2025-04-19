@@ -12,6 +12,7 @@ import {
   StarHalf,
   Info
 } from "lucide-react";
+import { useGetCurrentUserQuery } from '@/app/_api_query/authApi';
 import { useGetBuyItemsQuery, useUpdateBuyItemMutation } from '@/app/_api_query/buyApi';
 import { useSubmitRatingMutation, useGetItemRatingsQuery } from '@/app/_api_query/ratingApi';
 import { jwtDecode } from 'jwt-decode';
@@ -66,29 +67,13 @@ const RatingInput = ({ itemId, onRatingSubmit }: { itemId: string, onRatingSubmi
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
+  // const [userId, setUserId] = useState<string | null>(null);
   const [submitRating, { isLoading }] = useSubmitRatingMutation();
 
   // Extract user ID from JWT in cookies when component mounts
-  useEffect(() => {
-    const getCookieValue = (name: string) => {
-      const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-      return match ? match[2] : null;
-    };
+  const { data: userData } = useGetCurrentUserQuery();
+const userId = userData?.user?.id || null;
 
-    // Try to get token from cookies - check both possible cookie names
-    const token = getCookieValue('token') || getCookieValue('accessToken') || localStorage.getItem('accessToken');
-    
-    if (token) {
-      try {
-        const decoded = jwtDecode<any>(token);
-        // Extract user ID from the decoded token - adjust based on your JWT structure
-        setUserId(decoded.sub || decoded.id || decoded.userId || decoded._id);
-      } catch (error) {
-        console.error("Error decoding JWT:", error);
-      }
-    }
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,27 +197,12 @@ export default function BuyPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<EWasteItem | null>(null);
   const [updateBuyItem] = useUpdateBuyItemMutation();
-  const [userId, setUserId] = useState<string | null>(null);
+  // const [userId, setUserId] = useState<string | null>(null);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
   // Get the user ID on component mount
-  useEffect(() => {
-    const getCookieValue = (name: string) => {
-      const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-      return match ? match[2] : null;
-    };
-
-    const token = getCookieValue('token') || getCookieValue('accessToken') || localStorage.getItem('accessToken');
-    
-    if (token) {
-      try {
-        const decoded = jwtDecode<any>(token);
-        setUserId(decoded.sub || decoded.id || decoded.userId || decoded._id);
-      } catch (error) {
-        console.error("Error decoding JWT:", error);
-      }
-    }
-  }, []);
+  const { data: userData } = useGetCurrentUserQuery();
+const userId = userData?.user?.id || null;
 
   // Prepare query parameters for the API
   const queryParams = {

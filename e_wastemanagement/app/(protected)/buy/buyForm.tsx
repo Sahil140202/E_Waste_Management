@@ -1,4 +1,6 @@
 // BuyForm.tsx
+// Fix the percentage discount display in getDiscountText function
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -22,6 +24,7 @@ interface CouponValidationResponse {
   discount?: number;
   discountType?: 'percentage' | 'fixed';
   message?: string;
+  discountValue?: number; // Store the original percentage or fixed value
 }
 
 interface CheckoutFormProps {
@@ -224,6 +227,8 @@ export default function BuyForm({ item, onClose, onCompletePurchase }: BuyFormPr
     isChecking: boolean;
     discount: number;
     discountType?: 'percentage' | 'fixed';
+    discountValue?: number;
+    originalValue?: number; // Store the original discount value (e.g., 10% or ₹500)
   }>({
     isValid: false,
     message: '',
@@ -270,16 +275,21 @@ export default function BuyForm({ item, onClose, onCompletePurchase }: BuyFormPr
       if ('data' in response && response.data) {
         const data = response.data;
         if (data.valid) {
-          const discountAmount = data.discountType === 'percentage'
-            ? (item.estimatedPrice * formData.quantity * data.discount!) / 100
-            : data.discount!;
+          const originalAmount = item.estimatedPrice * formData.quantity;
+          let discountAmount = data.discount;
+
+          // Make sure the discount doesn't exceed the total amount
+          if ((discountAmount ?? 0) > originalAmount) {
+            discountAmount = originalAmount;
+          }
 
           setCouponStatus({
             isValid: true,
             message: 'Coupon applied successfully!',
             isChecking: false,
-            discount: discountAmount,
-            discountType: data.discountType
+            discount: discountAmount ?? 0,
+            discountType: data.discountType,
+            originalValue: data.discountValue // Store the original value from API response
           });
         } else {
           setCouponStatus({
@@ -327,7 +337,8 @@ export default function BuyForm({ item, onClose, onCompletePurchase }: BuyFormPr
     if (!couponStatus.isValid) return '';
     
     if (couponStatus.discountType === 'percentage') {
-      return `(${couponStatus.discount / (item.estimatedPrice * formData.quantity) * 100}% off)`;
+      // Use the original percentage value from the API
+      return `(${couponStatus.originalValue || 0}% off)`;
     }
     return `(₹${couponStatus.discount.toFixed(2)} off)`;
   };

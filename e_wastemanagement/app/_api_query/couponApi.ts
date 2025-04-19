@@ -25,6 +25,7 @@ interface CouponsResponse {
 }
 
 interface CouponValidationResponse {
+  discountValue: number | undefined;
   valid: boolean;
   discount?: number;
   discountType?: 'percentage' | 'fixed';
@@ -75,7 +76,7 @@ export const couponApi = createApi({
     }),
     validateCoupon: builder.mutation<CouponValidationResponse, { code: string; amount: number }>({
       query: ({ code, amount }) => ({
-        url: '/coupon/validate',
+        url: '/coupon/validate', 
         method: 'POST',
         body: { code, amount }
       })
