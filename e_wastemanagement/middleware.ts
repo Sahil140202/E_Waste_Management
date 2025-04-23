@@ -14,15 +14,16 @@ export async function middleware(request: NextRequest) {
     "/sell": ["user", "admin"],
     "/buy": ["user", "admin"],
     "/api/auth/me": ["user", "admin"],
-    // Add protection for register route - only admins can register new users
-    "/api/auth/register": ["admin"]
+    // Remove protection for register route - we'll handle auth inside the route itself
+    // "/api/auth/register": ["admin"]  <-- REMOVE THIS LINE
   };
 
   const currentPath = request.nextUrl.pathname;
 
   // Special case for API routes that need to be excluded from protection
   const publicApiRoutes = [
-    "/api/auth/login" // Keep login accessible to everyone
+    "/api/auth/login", // Keep login accessible to everyone
+    "/api/auth/register" // Add register to public API routes
   ];
   
   // Allow public access to routes explicitly marked as public
@@ -106,7 +107,7 @@ export const config = {
     // Include all pages
     "/((?!_next/static|_next/image|favicon.ico).*)",
     // Include API routes we want to protect
-    "/api/auth/register",
+    // "/api/auth/register", <-- REMOVE THIS LINE
     "/api/auth/me"
     // Add any other API routes that need protection
   ]
