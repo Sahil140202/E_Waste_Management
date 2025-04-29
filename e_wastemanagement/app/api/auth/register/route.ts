@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       }
 
       try {
-        // Verify token
+        // Verify tokens
         const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
         const creatorRole = payload.role as string;
         
