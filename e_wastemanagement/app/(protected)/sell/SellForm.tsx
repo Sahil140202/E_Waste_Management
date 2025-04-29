@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { 
   useCreateSellItemMutation, 
   useUpdateSellItemMutation,
   EWasteItem 
 } from '../../_api_query/sellApi';
+import { useUploadImagesMutation } from '../../_api_query/uploadApi';
 import { 
   Smartphone, 
   Laptop, 
@@ -18,7 +19,8 @@ import {
   Cable,
   IndianRupee,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Upload
 } from "lucide-react";
 
 interface SellFormProps {
@@ -29,6 +31,8 @@ interface SellFormProps {
 export default function SellForm({ initialData, onClose }: SellFormProps) {
   const [createSellItem, { isLoading: isCreating }] = useCreateSellItemMutation();
   const [updateSellItem, { isLoading: isUpdating }] = useUpdateSellItemMutation();
+  const [uploadImages, { isLoading: isUploading }] = useUploadImagesMutation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [deviceType, setDeviceType] = useState(initialData?.deviceType || "smartphone");
   const [condition, setCondition] = useState(initialData?.condition || "good");
@@ -38,7 +42,10 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
     weight: initialData?.weight ? initialData.weight.toString() : '',
     images: initialData?.images || []
   });
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>(initialData?.images || []);
   const [price, setPrice] = useState<string | null>(initialData?.estimatedPrice ? `₹${initialData.estimatedPrice.toFixed(2)}` : null);
+  const [uploading, setUploading] = useState(false);
 
   // Add notification state
   const [notification, setNotification] = useState<{
@@ -100,19 +107,32 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const filesArray = Array.from(e.target.files).map(file => URL.createObjectURL(file));
-      setFormData(prev => ({
-        ...prev,
-        images: [...prev.images, ...filesArray]
-      }));
+    if (e.target.files && e.target.files.length > 0) {
+      const files = Array.from(e.target.files);
+      
+      // Store the actual files for later upload
+      setImageFiles(prev => [...prev, ...files]);
+      
+      // Create temporary preview URLs
+      const newPreviewUrls = files.map(file => URL.createObjectURL(file));
+      setImagePreviewUrls(prev => [...prev, ...newPreviewUrls]);
     }
   };
 
-  const handleRemoveImage = (indexToRemove: number) => {
+  const handleRemoveImagePreview = (indexToRemove: number) => {
+    // Release the object URL to avoid memory leaks
+    URL.revokeObjectURL(imagePreviewUrls[indexToRemove]);
+    
+    // Remove the preview URL and the file
+    setImagePreviewUrls(prev => prev.filter((_, index) => index !== indexToRemove));
+    setImageFiles(prev => prev.filter((_, index) => index !== indexToRemove));
+  };
+
+  const handleRemoveExistingImage = (urlToRemove: string) => {
+    // For existing images from the server
     setFormData(prev => ({
       ...prev,
-      images: prev.images.filter((_, index) => index !== indexToRemove)
+      images: prev.images.filter(url => url !== urlToRemove)
     }));
   };
 
@@ -129,19 +149,54 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
     }, 4000);
   };
 
+  // Function to upload images to server and get permanent URLs
+  const uploadImagesToServer = async () => {
+    if (imageFiles.length === 0) {
+      return formData.images; // Return existing images if no new ones
+    }
+
+    setUploading(true);
+    
+    try {
+      // Create a FormData object to send files
+      const uploadFormData = new FormData();
+      
+      // Append each file to FormData
+      imageFiles.forEach((file) => {
+        uploadFormData.append('images', file);
+      });
+      
+      // Use RTK Query mutation to upload files
+      const uploadResult = await uploadImages(uploadFormData).unwrap();
+      
+      // Combine existing image URLs with newly uploaded ones
+      const allImageUrls = [...formData.images, ...uploadResult.imageUrls];
+      
+      setUploading(false);
+      return allImageUrls;
+    } catch (error) {
+      console.error('Image upload error:', error);
+      setUploading(false);
+      throw error;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const submitData = {
-      deviceType,
-      condition,
-      brand: formData.brand,
-      model: formData.model,
-      weight: parseFloat(formData.weight),
-      images: formData.images
-    };
-
     try {
+      // First upload the images and get permanent URLs
+      const imageUrls = await uploadImagesToServer();
+      
+      const submitData = {
+        deviceType,
+        condition,
+        brand: formData.brand,
+        model: formData.model,
+        weight: parseFloat(formData.weight),
+        images: imageUrls
+      };
+
       let result;
       if (initialData?._id) {
         result = await updateSellItem({ 
@@ -155,6 +210,13 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
       }
 
       setPrice(`₹${result.estimatedPrice.toFixed(2)}`);
+      
+      // Clear temporary object URLs
+      imagePreviewUrls.forEach(url => {
+        if (!formData.images.includes(url)) {
+          URL.revokeObjectURL(url);
+        }
+      });
       
       // Don't close the form immediately so the user can see the notification
       setTimeout(() => {
@@ -326,33 +388,64 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
               <label htmlFor="images" className="block text-sm font-medium text-gray-700 mb-2">
                 Upload Images
               </label>
-              <input
-                type="file"
-                id="images"
-                name="images"
-                multiple
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="w-full p-2 border rounded-lg file:mr-4 file:rounded-full file:border-0 file:bg-green-50 file:px-2 file:py-1 file:text-green-700 hover:file:bg-green-100"
-              />
-              {formData.images.length > 0 && (
-                <div className="mt-4 grid grid-cols-4 gap-2">
-                  {formData.images.map((image, index) => (
-                    <div key={index} className="relative">
-                      <img 
-                        src={image} 
-                        alt={`Upload preview ${index + 1}`} 
-                        className="w-full h-16 object-cover rounded-lg" 
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveImage(index)}
-                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 text-xs"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
+              <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center hover:bg-gray-50 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="mx-auto text-gray-400 mb-2" />
+                <p className="text-sm text-gray-500">Click to select images or drag and drop</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  id="images"
+                  name="images"
+                  multiple
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+              </div>
+              
+              {/* Image Preview Section */}
+              {(imagePreviewUrls.length > 0 || formData.images.length > 0) && (
+                <div className="mt-4">
+                  <h4 className="text-sm font-medium text-gray-700 mb-2">Image Previews</h4>
+                  <div className="grid grid-cols-4 gap-2">
+                    {/* New image previews */}
+                    {imagePreviewUrls.filter(url => !formData.images.includes(url)).map((url, index) => (
+                      <div key={`new-${index}`} className="relative">
+                        <img 
+                          src={url} 
+                          alt={`Upload preview ${index + 1}`} 
+                          className="w-full h-16 object-cover rounded-lg" 
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImagePreview(
+                            imagePreviewUrls.findIndex(previewUrl => previewUrl === url)
+                          )}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 text-xs"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                    
+                    {/* Existing images from server */}
+                    {formData.images.map((url, index) => (
+                      <div key={`existing-${index}`} className="relative">
+                        <img 
+                          src={url} 
+                          alt={`Existing image ${index + 1}`} 
+                          className="w-full h-16 object-cover rounded-lg" 
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExistingImage(url)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 text-xs"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -360,13 +453,13 @@ export default function SellForm({ initialData, onClose }: SellFormProps) {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isCreating || isUpdating}
+              disabled={isCreating || isUpdating || isUploading || uploading}
               className="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition duration-300 ease-in-out transform hover:scale-105 disabled:opacity-50"
             >
-              {isCreating || isUpdating ? (
+              {isCreating || isUpdating || isUploading || uploading ? (
                 <div className="flex items-center justify-center">
                   <Loader className="mr-2 animate-spin" />
-                  Submitting...
+                  {isUploading || uploading ? 'Uploading Images...' : 'Submitting...'}
                 </div>
               ) : (
                 'Submit Item'

@@ -7,7 +7,7 @@ import { userApi } from './app/_api_query/userApi';
 import { ratingApi } from './app/_api_query/ratingApi';
 import { buyApi } from './app/_api_query/buyApi';
 import { purchaseApi } from './app/_api_query/purchaseApi';
-
+import { uploadApi } from './app/_api_query/uploadApi';
 
 export const store = configureStore({
   reducer: {
@@ -19,6 +19,7 @@ export const store = configureStore({
     [ratingApi.reducerPath]: ratingApi.reducer,
     [buyApi.reducerPath]: buyApi.reducer,
     [purchaseApi.reducerPath]: purchaseApi.reducer,
+    [uploadApi.reducerPath]: uploadApi.reducer
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
@@ -28,7 +29,8 @@ export const store = configureStore({
       userApi.middleware,
       ratingApi.middleware,
       buyApi.middleware,
-      purchaseApi.middleware
+      purchaseApi.middleware,
+      uploadApi.middleware
     ),
 });
 
